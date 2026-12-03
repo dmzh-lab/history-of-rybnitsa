@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Виртуальный каталог памятников г. Рыбницы и Рыбницкого района</title>
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключение шрифтов Playfair Display и Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        parchment: '#FAF8F5',
+                        parchmentDark: '#F0ECE3',
+                        graphite: '#1E242B',
+                        terracotta: '#8B2635',
+                        terracottaLight: '#A83244',
+                        bronze: '#B58938',
+                        bronzeLight: '#D4A853',
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FAF8F5;
+            color: #1E242B;
+            font-family: 'Inter', sans-serif;
+        }
+        h1, h2, h3, .font-serif-title {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+        /* Плавная анимация появления */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+        /* Стилизация скроллбара */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F0ECE3;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C4B8A5;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #8B2635;
+        }
+        /* Анимация пунктирной линии маршрута на карте */
+        @keyframes dashMove {
+            to { stroke-dashoffset: -24; }
+        }
+        /* ===== Кнопки-капсулы (фильтры и маршруты) ===== */
+        .chip {
+            --chip-c: #8B2635;
+            --chip-grad: linear-gradient(135deg, #B23A4D 0%, #8B2635 55%, #6A1B28 100%);
+            --chip-glow: rgba(139, 38, 53, .45);
+            position: relative; isolation: isolate; overflow: hidden;
+            display: inline-flex; align-items: center; gap: .5rem;
+            padding: .5rem .85rem; border-radius: .75rem; /* как rounded-xl у остальных кнопок сайта */
+            font-size: .8rem; white-space: nowrap; flex-shrink: 0; font-weight: 600; line-height: 1.2; letter-spacing: .005em;
+            color: #4A443C; background: #FFFFFF;
+            border: 1px solid #E6DED0;
+            box-shadow: 0 1px 2px rgba(30, 36, 43, .05);
+            cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+            transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease,
+                        border-color .3s ease, color .3s ease, background-color .3s ease;
+        }
+        .chip--bronze   { --chip-c: #9A7428; --chip-grad: linear-gradient(135deg, #D9AE58 0%, #B58938 55%, #8E6A26 100%); --chip-glow: rgba(181, 137, 56, .5); }
+        .chip--graphite { --chip-c: #1E242B; --chip-grad: linear-gradient(135deg, #3A434E 0%, #1E242B 60%, #12161A 100%); --chip-glow: rgba(30, 36, 43, .4); }
+        /* градиентная заливка активного состояния */
+        .chip::before {
+            content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+            background: var(--chip-grad);
+            opacity: 0; transform: scale(.55);
+            transition: opacity .35s ease, transform .5s cubic-bezier(.2, .8, .2, 1);
+        }
+        /* блик при наведении */
+        .chip::after {
+            content: ''; position: absolute; top: 0; bottom: 0; left: -75%; width: 50%; z-index: 0;
+            background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent);
+            transform: skewX(-20deg); pointer-events: none;
+            transition: left .7s ease;
+        }
+        .chip > * { position: relative; z-index: 1; }
+        .chip:hover {
+            transform: translateY(-2px);
+            color: var(--chip-c); border-color: var(--chip-c);
+            box-shadow: 0 6px 14px -8px var(--chip-glow), 0 2px 4px rgba(30, 36, 43, .05);
+        }
+        .chip:hover::after { left: 135%; }
+        .chip:active { transform: translateY(0) scale(.96); transition-duration: .12s; }
+        .chip:focus-visible { outline: 2px solid var(--chip-c); outline-offset: 3px; }
+        .chip.is-active {
+            color: #FFFFFF; border-color: transparent;
+            box-shadow: 0 6px 14px -6px var(--chip-glow), inset 0 1px 0 rgba(255, 255, 255, .25);
+        }
+        .chip.is-active::before { opacity: 1; transform: scale(1); }
+        .chip.is-active:hover { color: #FFFFFF; }
+        .chip.chip-pop { animation: chipPop .45s cubic-bezier(.2, .8, .2, 1); }
+        @keyframes chipPop {
+            0% { transform: scale(.94); }
+            55% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        /* точка-индикатор */
+        .chip-dot {
+            width: 7px; height: 7px; border-radius: 999px; flex-shrink: 0;
+            background: currentColor; opacity: .28;
+            transition: transform .4s cubic-bezier(.2, .8, .2, 1), opacity .3s ease, box-shadow .3s ease;
+        }
+        .chip:hover .chip-dot { opacity: .7; }
+        .chip.is-active .chip-dot { opacity: 1; transform: scale(1.15); box-shadow: 0 0 0 3px rgba(255, 255, 255, .28); }
+        /* счётчик объектов */
+        .chip-count {
+            min-width: 1.4rem; padding: .1rem .4rem; border-radius: .375rem;
+            font-size: .68rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums;
+            background: #F3EEE4; color: #7A7064;
+            transition: background-color .3s ease, color .3s ease, transform .3s ease;
+        }
+        .chip-row {
+            display: flex; flex-wrap: nowrap; gap: .5rem;
+            overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;
+            /* запас под подъём и тень кнопки при наведении */
+            padding: 6px 14px 16px; margin: -6px -14px -16px;
+            scroll-padding-left: 14px;
+            scroll-snap-type: x proximity;
+            -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+                    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+        }
+        .chip-row::-webkit-scrollbar { display: none; }
+        .chip-row.at-end { -webkit-mask-image: none; mask-image: none; }
+        .chip-row > .chip { scroll-snap-align: start; }
+        /* годы эпохи внутри активной кнопки */
+        .chip-years {
+            display: inline-grid; grid-template-columns: 0fr; opacity: 0; margin-left: -.5rem;
+            transition: grid-template-columns .45s cubic-bezier(.2, .8, .2, 1), opacity .3s ease, margin .45s cubic-bezier(.2, .8, .2, 1);
+        }
+        .chip-years > span {
+            overflow: hidden; white-space: nowrap;
+            font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-weight: 600;
+            font-size: .84rem; letter-spacing: .01em; font-variant-numeric: lining-nums;
+            padding-left: .6rem; border-left: 1px solid rgba(255, 255, 255, .45);
+        }
+        .chip.is-active .chip-years { grid-template-columns: 1fr; opacity: 1; margin-left: 0; transition-delay: .05s, .15s, .05s; }
+
+        /* лента времени под кнопками эпох */
+        .era-rail { padding: .35rem .1rem 0; max-width: 46rem; }
+        .era-rail-track {
+            position: relative; height: 6px; border-radius: 999px;
+            background: repeating-linear-gradient(90deg, #E6DED0 0 calc(25% - 3px), transparent calc(25% - 3px) 25%);
+        }
+        .era-rail-fill {
+            position: absolute; top: 0; bottom: 0; left: 0; width: 100%; border-radius: 999px;
+            background: linear-gradient(90deg, #B23A4D, #8B2635 60%, #B58938);
+            box-shadow: 0 2px 8px -2px rgba(139, 38, 53, .55);
+            transition: left .55s cubic-bezier(.2, .8, .2, 1), width .55s cubic-bezier(.2, .8, .2, 1), opacity .3s;
+        }
+        .era-rail-fill::after { /* бегущий блик */
+            content: ''; position: absolute; inset: 0; border-radius: inherit;
+            background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, .55) 50%, transparent 100%);
+            background-size: 40% 100%; background-repeat: no-repeat;
+            animation: railShine 2.8s ease-in-out infinite;
+        }
+        @keyframes railShine { from { background-position: -60% 0; } to { background-position: 160% 0; } }
+        .era-rail[data-active="0"] .era-rail-fill { left: 0;   width: calc(25% - 3px); }
+        .era-rail[data-active="1"] .era-rail-fill { left: 25%; width: calc(25% - 3px); }
+        .era-rail[data-active="2"] .era-rail-fill { left: 50%; width: calc(25% - 3px); }
+        .era-rail[data-active="3"] .era-rail-fill { left: 75%; width: 25%; }
+        .era-rail[data-active="all"] .era-rail-fill { opacity: .55; }
+        .era-rail-seg {
+            position: absolute; top: -8px; bottom: -8px; left: calc(var(--i) * 25%); width: 25%;
+            background: transparent; border: 0; cursor: pointer; padding: 0;
+        }
+        .era-rail-ticks { position: relative; height: 1.35rem; margin-top: .4rem; }
+        .era-rail-ticks span {
+            position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap;
+            font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: .78rem;
+            color: #A39A8C; transition: color .35s ease, transform .35s ease, font-weight .35s;
+        }
+        .era-rail-ticks span[data-t="0"] { left: 0; transform: none; }
+        .era-rail-ticks span[data-t="1"] { left: 25%; }
+        .era-rail-ticks span[data-t="2"] { left: 50%; }
+        .era-rail-ticks span[data-t="3"] { left: 75%; }
+        .era-rail-ticks span[data-t="4"] { right: 0; transform: none; }
+        .era-rail-ticks span.is-on { color: #8B2635; font-weight: 700; }
+        .era-rail-ticks span[data-t="1"].is-on, .era-rail-ticks span[data-t="2"].is-on,
+        .era-rail-ticks span[data-t="3"].is-on { transform: translateX(-50%) translateY(-1px); }
+        @media (prefers-reduced-motion: reduce) {
+            .era-rail-fill, .chip-years { transition: none; }
+            .era-rail-fill::after { animation: none; }
+        }
+
+        .chip-count:empty { display: none; }
+        .chip.is-active .chip-count { background: rgba(255, 255, 255, .22); color: #FFFFFF; }
+        .chip.is-empty:not(.is-active) { opacity: .5; }
+        .chip.is-empty:not(.is-active):hover { opacity: .8; }
+        /* волна от нажатия */
+        .chip-ripple {
+            position: absolute; z-index: 0; border-radius: 50%; pointer-events: none;
+            background: currentColor; opacity: .22; transform: scale(0);
+            animation: chipRipple .6s ease-out forwards;
+        }
+        .chip.is-active .chip-ripple { background: #FFFFFF; opacity: .35; }
+        @keyframes chipRipple { to { transform: scale(2.6); opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) {
+            .chip, .chip::before, .chip::after, .chip-dot { transition: none; }
+            .chip.chip-pop, .chip-ripple { animation: none; }
+            .chip:hover { transform: none; }
+        }
+
+        /* ===== Фон-гравюра эпох ===== */
+        /* бумажная фактура появляется только при выборе конкретной эпохи */
+        #eraBackdrop::before {
+            content: ''; position: absolute; inset: 0;
+            background-color: #F6F1E7;
+            background-image:
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .32 0 0 0 0 .18 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+                radial-gradient(ellipse 70% 55% at 50% 35%, rgba(255, 252, 245, .85) 0%, rgba(255, 252, 245, 0) 70%),
+                radial-gradient(circle at 0% 0%, rgba(181, 137, 56, .16), transparent 42%),
+                radial-gradient(circle at 100% 100%, rgba(139, 38, 53, .08), transparent 45%),
+                radial-gradient(ellipse at center, transparent 60%, rgba(110, 82, 45, .14) 100%);
+            opacity: 0; transition: opacity .9s ease;
+        }
+        #eraBackdrop.has-era::before { opacity: 1; }
+        #eraBackdrop {
+                    --era-op: .2; position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+        .era-scene { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transform: translateY(24px) scale(1.01);
+          transition: opacity .9s ease, transform 1.1s cubic-bezier(.2,.8,.2,1); }
+        .era-scene.is-on { opacity: var(--era-op, .22); transform: none; }
+        .era-scene .b { fill: #EFE4CC; stroke: #6B4F2A; stroke-width: 1.4; stroke-linejoin: round; }
+        .era-scene .w { fill: #D9C9A6; stroke: #6B4F2A; stroke-width: 1; }
+        .era-scene .l { fill: none; stroke: #6B4F2A; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+        .era-scene .t { stroke-width: 1; opacity: .7; }
+        .era-scene .h { fill: url(#eraHatch); stroke: none; opacity: .6; }
+        .era-scene .h2 { fill: url(#eraHatch); stroke: #6B4F2A; stroke-width: 1.2; }
+        .era-scene .a { fill: #B0434F; stroke: #6B4F2A; stroke-width: 1; }
+        .era-scene .rv { fill: none; stroke: #7FA6B8; stroke-width: 22; stroke-linecap: round; opacity: .55; }
+        .era-scene .dash { stroke-dasharray: 6 5; }
+        .era-scene .gridl .l { stroke-width: .8; opacity: .6; }
+        .era-scene .txt, .era-scene text { font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 15px; fill: #6B4F2A; }
+        .era-scene .big { font-size: 20px; }
+        body > section, body > main, body > footer { position: relative; z-index: 1; }
+        @media (max-width: 767px) { #eraBackdrop { --era-op: .13; } }
+        @media (prefers-reduced-motion: reduce) { .era-scene { transition: opacity .2s linear; transform: none !important; } }
+
+
+        .map-node { transition: opacity .25s ease; outline: none; }
+        .map-node.is-dim { opacity: .3; }
+        .map-node:hover circle:first-child, .map-node:focus-visible circle:first-child { fill-opacity: .4; }
+        .map-node.is-selected circle:first-child { fill-opacity: .45; stroke: #8B2635; stroke-width: 2; }
+        .route-line-animated {
+            stroke-dasharray: 8 4;
+            animation: dashMove 1.2s linear infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-terracotta selection:text-white">
+
+    <!-- ФОН-ГРАВЮРА: меняется вместе с выбранной эпохой -->
+    <div id="eraBackdrop" aria-hidden="true"><svg width="0" height="0" style="position:absolute"><defs><pattern id="eraHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><line x1="0" y1="0" x2="0" y2="7" stroke="#6B4F2A" stroke-width=".8"/></pattern></defs></svg><svg class="era-scene" data-era="Древнейший период" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice"><path class="b" d="M0,640 C40,620 70,628 110,606 L330,606 C360,630 380,660 400,700 C420,760 430,800 440,840 L0,840 Z"/><path class="h" d="M0,660 C60,650 120,660 200,650 C280,640 340,660 400,720 C420,780 430,810 440,840 L0,840 Z"/><rect class="b" x="50" y="520" width="270" height="86"/><rect class="b" x="54" y="510" width="9" height="10"/><rect class="b" x="70" y="510" width="9" height="10"/><rect class="b" x="86" y="510" width="9" height="10"/><rect class="b" x="102" y="510" width="9" height="10"/><rect class="b" x="118" y="510" width="9" height="10"/><rect class="b" x="134" y="510" width="9" height="10"/><rect class="b" x="150" y="510" width="9" height="10"/><rect class="b" x="166" y="510" width="9" height="10"/><rect class="b" x="182" y="510" width="9" height="10"/><rect class="b" x="198" y="510" width="9" height="10"/><rect class="b" x="214" y="510" width="9" height="10"/><rect class="b" x="230" y="510" width="9" height="10"/><rect class="b" x="246" y="510" width="9" height="10"/><rect class="b" x="262" y="510" width="9" height="10"/><rect class="b" x="278" y="510" width="9" height="10"/><rect class="b" x="294" y="510" width="9" height="10"/><rect class="b" x="30" y="470" width="46" height="136"/><rect class="b" x="30" y="460" width="8" height="10"/><rect class="b" x="42.6" y="460" width="8" height="10"/><rect class="b" x="55.2" y="460" width="8" height="10"/><rect class="b" x="67.8" y="460" width="8" height="10"/><path class="w" d="M46,540 v-16 a7,7 0 0 1 14,0 v16 Z"/><path class="l" d="M30,500 L76,500"/><path class="l" d="M30,580 L76,580"/><rect class="b" x="130" y="470" width="46" height="136"/><rect class="b" x="130" y="460" width="8" height="10"/><rect class="b" x="142.6" y="460" width="8" height="10"/><rect class="b" x="155.2" y="460" width="8" height="10"/><rect class="b" x="167.8" y="460" width="8" height="10"/><path class="w" d="M146,540 v-16 a7,7 0 0 1 14,0 v16 Z"/><path class="l" d="M130,500 L176,500"/><path class="l" d="M130,580 L176,580"/><rect class="b" x="230" y="470" width="46" height="136"/><rect class="b" x="230" y="460" width="8" height="10"/><rect class="b" x="242.6" y="460" width="8" height="10"/><rect class="b" x="255.2" y="460" width="8" height="10"/><rect class="b" x="267.8" y="460" width="8" height="10"/><path class="w" d="M246,540 v-16 a7,7 0 0 1 14,0 v16 Z"/><path class="l" d="M230,500 L276,500"/><path class="l" d="M230,580 L276,580"/><rect class="b" x="320" y="470" width="46" height="136"/><rect class="b" x="320" y="460" width="8" height="10"/><rect class="b" x="332.6" y="460" width="8" height="10"/><rect class="b" x="345.2" y="460" width="8" height="10"/><rect class="b" x="357.8" y="460" width="8" height="10"/><path class="w" d="M336,540 v-16 a7,7 0 0 1 14,0 v16 Z"/><path class="l" d="M320,500 L366,500"/><path class="l" d="M320,580 L366,580"/><path class="w" d="M168,606 V570 A17,17 0 0 1 202,570 V606 Z"/><path class="b" d="M42,470 V430 L53,416 L64,430 V470"/><path class="b" d="M53,416 V392 L76,400 L53,408"/><path class="b" d="M440,840 C470,780 520,760 600,756 C680,760 730,780 760,840 Z"/><path class="h" d="M470,840 C500,800 540,790 600,788 C660,790 700,800 730,840 Z"/><path class="b" d="M492,770 V722 L497,710 L502,722 V770"/><path class="b" d="M504,770 V722 L509,710 L514,722 V770"/><path class="b" d="M516,770 V722 L521,710 L526,722 V770"/><path class="b" d="M528,770 V722 L533,710 L538,722 V770"/><path class="b" d="M540,770 V722 L545,710 L550,722 V770"/><path class="b" d="M552,770 V722 L557,710 L562,722 V770"/><path class="b" d="M564,770 V722 L569,710 L574,722 V770"/><path class="b" d="M576,770 V722 L581,710 L586,722 V770"/><path class="b" d="M588,770 V722 L593,710 L598,722 V770"/><path class="b" d="M600,770 V722 L605,710 L610,722 V770"/><path class="b" d="M612,770 V722 L617,710 L622,722 V770"/><path class="b" d="M624,770 V722 L629,710 L634,722 V770"/><path class="b" d="M636,770 V722 L641,710 L646,722 V770"/><path class="b" d="M648,770 V722 L653,710 L658,722 V770"/><path class="b" d="M660,770 V722 L665,710 L670,722 V770"/><path class="b" d="M672,770 V722 L677,710 L682,722 V770"/><path class="b" d="M684,770 V722 L689,710 L694,722 V770"/><path class="b" d="M696,770 V722 L701,710 L706,722 V770"/><path class="b" d="M708,770 V722 L713,710 L718,722 V770"/><rect class="b" x="586" y="640" width="30" height="82"/><path class="b" d="M578,640 L601,612 L624,640 Z"/><path class="l" d="M586,660 L616,700"/><path class="l" d="M616,660 L586,700"/><path class="b" d="M800,840 C820,790 870,780 900,780 C930,780 980,790 1000,840 Z"/><path class="b" d="M960,840 C975,812 1000,806 1020,806 C1040,806 1065,812 1080,840 Z"/><path class="b" d="M892,780 V748 C892,738 908,738 908,748 V780 Z"/><circle class="b" cx="900" cy="732" r="8"/><rect class="b" x="1262" y="760" width="24" height="80"/><rect class="b" x="1296" y="760" width="24" height="80"/><rect class="b" x="1392" y="760" width="24" height="80"/><rect class="b" x="1424" y="760" width="24" height="80"/><path class="b" d="M1248,768 C1236,712 1262,664 1320,652 C1350,632 1400,636 1432,660 C1458,676 1472,706 1468,740 C1464,764 1440,780 1410,782 L1290,786 C1268,786 1252,780 1248,768 Z"/><path class="b" d="M1452,736 C1468,778 1462,812 1474,830 C1482,842 1502,838 1498,822 C1496,814 1488,814 1486,820 C1478,804 1480,776 1466,730 Z"/><path class="l" d="M1450,756 C1480,766 1508,752 1518,724"/><path class="l" d="M1450,764 C1486,776 1516,760 1528,730"/><circle class="l" cx="1438" cy="708" r="2.5"/><path class="l" d="M1290,690 c10,-6 20,-6 30,0 M1336,672 c10,-6 20,-6 30,0 M1316,712 c10,-6 20,-6 30,0 M1250,740 l-10,30"/><path class="b" d="M1520,840 C1530,760 1560,700 1600,680 V840 Z"/><path class="w" d="M1556,840 C1556,800 1572,786 1590,786 C1600,790 1600,800 1600,840 Z"/><path class="l" d="M1540,840 l8,-14 l8,14 M1544,826 c-6,-10 6,-16 0,-26"/><path class="l t" d="M0,856 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0"/><path class="l t" d="M0,866 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0"/><path class="l t" d="M0,876 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0"/><path class="b" d="M1430,170 a42,42 0 1 0 30,72 a34,34 0 1 1 -30,-72 Z"/><path class="l" d="M220,230 q7,-7 13,0 q6,-7 13,0"/><path class="l" d="M252,242 q7,-7 13,0 q6,-7 13,0"/><path class="l" d="M272,230 q7,-7 13,0 q6,-7 13,0"/><path class="l" d="M1180,300 q7,-7 13,0 q6,-7 13,0"/><path class="l" d="M1212,312 q7,-7 13,0 q6,-7 13,0"/></svg><svg class="era-scene" data-era="Российская империя" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice"><rect class="b" x="20" y="660" width="400" height="180"/><rect class="b" x="130" y="620" width="180" height="220"/><path class="b" d="M120,620 L220,560 L320,620 Z"/><path class="l" d="M150,612 L220,570 L290,612 Z"/><rect class="b" x="190" y="500" width="60" height="58"/><path class="b" d="M184,500 C184,440 256,440 256,500 Z"/><path class="l" d="M220,452 L220,426"/><circle class="b" cx="220" cy="422" r="4"/><rect class="b" x="146" y="636" width="9" height="184"/><rect class="b" x="143" y="630" width="15" height="6"/><rect class="b" x="143" y="820" width="15" height="6"/><rect class="b" x="175.5" y="636" width="9" height="184"/><rect class="b" x="172.5" y="630" width="15" height="6"/><rect class="b" x="172.5" y="820" width="15" height="6"/><rect class="b" x="205" y="636" width="9" height="184"/><rect class="b" x="202" y="630" width="15" height="6"/><rect class="b" x="202" y="820" width="15" height="6"/><rect class="b" x="234.5" y="636" width="9" height="184"/><rect class="b" x="231.5" y="630" width="15" height="6"/><rect class="b" x="231.5" y="820" width="15" height="6"/><rect class="b" x="264" y="636" width="9" height="184"/><rect class="b" x="261" y="630" width="15" height="6"/><rect class="b" x="261" y="820" width="15" height="6"/><rect class="b" x="293.5" y="636" width="9" height="184"/><rect class="b" x="290.5" y="630" width="15" height="6"/><rect class="b" x="290.5" y="820" width="15" height="6"/><rect class="b" x="124" y="826" width="192" height="14"/><path class="w" d="M36,720 V698 A8,8 0 0 1 52,698 V720 Z"/><path class="w" d="M66,720 V698 A8,8 0 0 1 82,698 V720 Z"/><path class="w" d="M96,720 V698 A8,8 0 0 1 112,698 V720 Z"/><path class="w" d="M36,790 V768 A8,8 0 0 1 52,768 V790 Z"/><path class="w" d="M66,790 V768 A8,8 0 0 1 82,768 V790 Z"/><path class="w" d="M96,790 V768 A8,8 0 0 1 112,768 V790 Z"/><path class="w" d="M338,720 V698 A8,8 0 0 1 354,698 V720 Z"/><path class="w" d="M364,720 V698 A8,8 0 0 1 380,698 V720 Z"/><path class="w" d="M390,720 V698 A8,8 0 0 1 406,698 V720 Z"/><path class="w" d="M338,790 V768 A8,8 0 0 1 354,768 V790 Z"/><path class="w" d="M364,790 V768 A8,8 0 0 1 380,768 V790 Z"/><path class="w" d="M390,790 V768 A8,8 0 0 1 406,768 V790 Z"/><path class="l" d="M20,660 H420"/><path class="b" d="M440,840 C450,760 470,730 520,722 C560,720 590,750 600,840 Z"/><path class="h" d="M450,840 C460,790 480,770 520,766 C560,768 580,790 590,840 Z"/><rect class="b" x="500" y="650" width="44" height="72"/><path class="b" d="M496,650 L522,596 L548,650 Z"/><path class="w" d="M506,722 V690 A8,8 0 0 1 522,690 V722 Z"/><path class="w" d="M524,722 V690 A8,8 0 0 1 538,690 V722 Z"/><rect class="b" x="630" y="720" width="110" height="120"/><path class="b" d="M620,720 L685,676 L750,720 Z"/><rect class="w" x="648" y="740" width="14" height="18"/><rect class="w" x="676" y="740" width="14" height="18"/><rect class="w" x="704" y="740" width="14" height="18"/><rect class="w" x="648" y="780" width="14" height="18"/><rect class="w" x="676" y="780" width="14" height="18"/><rect class="w" x="704" y="780" width="14" height="18"/><circle class="b" cx="770" cy="800" r="46"/><circle class="b" cx="770" cy="800" r="10"/><path class="l" d="M780,800 L816,800"/><path class="l" d="M778.7,805 L809.8,823"/><path class="l" d="M775,808.7 L793,839.8"/><path class="l" d="M770,810 L770,846"/><path class="l" d="M765,808.7 L747,839.8"/><path class="l" d="M761.3,805 L730.2,823"/><path class="l" d="M760,800 L724,800"/><path class="l" d="M761.3,795 L730.2,777"/><path class="l" d="M765,791.3 L747,760.2"/><path class="l" d="M770,790 L770,754"/><path class="l" d="M775,791.3 L793,760.2"/><path class="l" d="M778.7,795 L809.8,777"/><path class="l t" d="M820,852 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0"/><path class="l t" d="M820,862 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0"/><path class="l t" d="M820,872 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0"/><path class="b" d="M880,836 L1110,836 L1090,858 L900,858 Z"/><path class="l" d="M930,836 L930,640"/><path class="b" d="M902,670 Q930,662 958,670 L954,726 Q930,718 906,726 Z"/><path class="b" d="M906,740 Q930,732 954,740 L950,790 Q930,782 910,790 Z"/><path class="l" d="M995,836 L995,610"/><path class="b" d="M967,640 Q995,632 1023,640 L1019,696 Q995,688 971,696 Z"/><path class="b" d="M971,710 Q995,702 1019,710 L1015,760 Q995,752 975,760 Z"/><path class="l" d="M1060,836 L1060,650"/><path class="b" d="M1032,680 Q1060,672 1088,680 L1084,736 Q1060,728 1036,736 Z"/><path class="b" d="M1036,750 Q1060,742 1084,750 L1080,800 Q1060,792 1040,800 Z"/><path class="l" d="M1110,836 L1150,800 M995,610 L1150,800"/><path class="b" d="M995,610 l0,-14 l18,5 l-18,5"/><rect class="b" x="1200" y="700" width="240" height="140"/><path class="b" d="M1200,700 L1230,676 L1260,700 L1290,676 L1320,700 L1350,676 L1380,700 L1410,676 L1440,700"/><path class="w" d="M1214,756 V738 A8,8 0 0 1 1230,738 V756 Z"/><path class="w" d="M1246,756 V738 A8,8 0 0 1 1262,738 V756 Z"/><path class="w" d="M1278,756 V738 A8,8 0 0 1 1294,738 V756 Z"/><path class="w" d="M1310,756 V738 A8,8 0 0 1 1326,738 V756 Z"/><path class="w" d="M1342,756 V738 A8,8 0 0 1 1358,738 V756 Z"/><path class="w" d="M1374,756 V738 A8,8 0 0 1 1390,738 V756 Z"/><path class="w" d="M1406,756 V738 A8,8 0 0 1 1422,738 V756 Z"/><path class="w" d="M1214,804 V786 A8,8 0 0 1 1230,786 V804 Z"/><path class="w" d="M1246,804 V786 A8,8 0 0 1 1262,786 V804 Z"/><path class="w" d="M1278,804 V786 A8,8 0 0 1 1294,786 V804 Z"/><path class="w" d="M1310,804 V786 A8,8 0 0 1 1326,786 V804 Z"/><path class="w" d="M1342,804 V786 A8,8 0 0 1 1358,786 V804 Z"/><path class="w" d="M1374,804 V786 A8,8 0 0 1 1390,786 V804 Z"/><path class="w" d="M1406,804 V786 A8,8 0 0 1 1422,786 V804 Z"/><path class="b" d="M1238,676 L1242,520 H1258 L1262,676"/><rect class="b" x="1239" y="512" width="22" height="8"/><path class="l" d="M1250,512 c-16.8,-21.6 21.6,-36 4.8,-60 c-16.8,-24 26.4,-40.8 12,-74.4"/><path class="b" d="M1318,676 L1322,560 H1338 L1342,676"/><rect class="b" x="1319" y="552" width="22" height="8"/><path class="l" d="M1330,552 c-16.8,-21.6 21.6,-36 4.8,-60 c-16.8,-24 26.4,-40.8 12,-74.4"/><path class="b" d="M1398,676 L1402,500 H1418 L1422,676"/><rect class="b" x="1399" y="492" width="22" height="8"/><path class="l" d="M1410,492 c-16.8,-21.6 21.6,-36 4.8,-60 c-16.8,-24 26.4,-40.8 12,-74.4"/><path class="l" d="M1460,856 H1600"/><path class="l" d="M1460,862 H1600"/><rect class="b" x="1470" y="790" width="80" height="46"/><rect class="b" x="1550" y="770" width="46" height="66"/><rect class="w" x="1556" y="780" width="16" height="16"/><path class="b" d="M1482,790 V760 H1498 V790"/><path class="l" d="M1490,760 c-11.2,-14.4 14.4,-24 3.2,-40 c-11.2,-16 17.6,-27.2 8,-49.6"/><circle class="b" cx="1486" cy="842" r="13"/><circle class="b" cx="1486" cy="842" r="3"/><circle class="b" cx="1522" cy="842" r="13"/><circle class="b" cx="1522" cy="842" r="3"/><circle class="b" cx="1572" cy="842" r="13"/><circle class="b" cx="1572" cy="842" r="3"/><path class="b" d="M260,220 c13.0,-20.8 44.2,-18.2 52.0,-2.6 c10.4,-23.400000000000002 54.6,-23.400000000000002 62.400000000000006,2.6 c18.2,-7.800000000000001 39.0,5.2 33.800000000000004,18.2 H260 Z"/><path class="b" d="M1180,260 c10,-16 34,-14 40,-2 c8,-18 42,-18 48,2 c14,-6 30,4 26,14 H1180 Z"/><path class="l" d="M700,200 q7,-7 13,0 q6,-7 13,0"/><path class="l" d="M732,212 q7,-7 13,0 q6,-7 13,0"/><path class="l" d="M752,200 q7,-7 13,0 q6,-7 13,0"/><circle class="b" cx="1440" cy="190" r="30"/><circle class="l" cx="1440" cy="190" r="23"/><path class="l" d="M1478,190 L1500,190"/><path class="l" d="M1476.7,199.8 L1490.2,203.5"/><path class="l" d="M1472.9,209 L1492,220"/><path class="l" d="M1466.9,216.9 L1476.8,226.8"/><path class="l" d="M1459,222.9 L1470,242"/><path class="l" d="M1449.8,226.7 L1453.5,240.2"/><path class="l" d="M1440,228 L1440,250"/><path class="l" d="M1430.2,226.7 L1426.5,240.2"/><path class="l" d="M1421,222.9 L1410,242"/><path class="l" d="M1413.1,216.9 L1403.2,226.8"/><path class="l" d="M1407.1,209 L1388,220"/><path class="l" d="M1403.3,199.8 L1389.8,203.5"/><path class="l" d="M1402,190 L1380,190"/><path class="l" d="M1403.3,180.2 L1389.8,176.5"/><path class="l" d="M1407.1,171 L1388,160"/><path class="l" d="M1413.1,163.1 L1403.2,153.2"/><path class="l" d="M1421,157.1 L1410,138"/><path class="l" d="M1430.2,153.3 L1426.5,139.8"/><path class="l" d="M1440,152 L1440,130"/><path class="l" d="M1449.8,153.3 L1453.5,139.8"/><path class="l" d="M1459,157.1 L1470,138"/><path class="l" d="M1466.9,163.1 L1476.8,153.2"/><path class="l" d="M1472.9,171 L1492,160"/><path class="l" d="M1476.7,180.2 L1490.2,176.5"/></svg><svg class="era-scene" data-era="Советский период" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice"><rect class="b" x="0" y="740" width="430" height="100"/><path class="b" d="M0,740 V720 L5,728 L10,720 V740"/><path class="b" d="M16,740 V720 L21,728 L26,720 V740"/><path class="b" d="M32,740 V720 L37,728 L42,720 V740"/><path class="b" d="M48,740 V720 L53,728 L58,720 V740"/><path class="b" d="M64,740 V720 L69,728 L74,720 V740"/><path class="b" d="M80,740 V720 L85,728 L90,720 V740"/><path class="b" d="M96,740 V720 L101,728 L106,720 V740"/><path class="b" d="M112,740 V720 L117,728 L122,720 V740"/><path class="b" d="M128,740 V720 L133,728 L138,720 V740"/><path class="b" d="M144,740 V720 L149,728 L154,720 V740"/><path class="b" d="M160,740 V720 L165,728 L170,720 V740"/><path class="b" d="M176,740 V720 L181,728 L186,720 V740"/><path class="b" d="M192,740 V720 L197,728 L202,720 V740"/><path class="b" d="M208,740 V720 L213,728 L218,720 V740"/><path class="b" d="M224,740 V720 L229,728 L234,720 V740"/><path class="b" d="M240,740 V720 L245,728 L250,720 V740"/><path class="b" d="M256,740 V720 L261,728 L266,720 V740"/><path class="b" d="M272,740 V720 L277,728 L282,720 V740"/><path class="b" d="M288,740 V720 L293,728 L298,720 V740"/><path class="b" d="M304,740 V720 L309,728 L314,720 V740"/><path class="b" d="M320,740 V720 L325,728 L330,720 V740"/><path class="b" d="M336,740 V720 L341,728 L346,720 V740"/><path class="b" d="M352,740 V720 L357,728 L362,720 V740"/><path class="b" d="M368,740 V720 L373,728 L378,720 V740"/><path class="b" d="M384,740 V720 L389,728 L394,720 V740"/><path class="b" d="M400,740 V720 L405,728 L410,720 V740"/><path class="b" d="M416,740 V720 L421,728 L426,720 V740"/><rect class="b" x="140" y="600" width="90" height="240"/><rect class="b" x="148" y="540" width="74" height="60"/><circle class="b" cx="185" cy="570" r="18"/><circle class="l" cx="185" cy="570" r="2"/><path class="l" d="M185,570 l0,-12 M185,570 l8,4"/><rect class="b" x="156" y="490" width="58" height="50"/><path class="w" d="M166,526 V506 A6,6 0 0 1 178,506 V526 Z"/><path class="w" d="M192,526 V506 A6,6 0 0 1 204,506 V526 Z"/><rect class="b" x="162" y="450" width="46" height="40"/><path class="b" d="M158,450 L185,330 L212,450 Z"/><path class="l" d="M185,330 L185,312"/><polygon class="a" points="185,284 188.9,294.6 200.2,295.1 191.4,302.1 194.4,312.9 185,306.7 175.6,312.9 178.6,302.1 169.8,295.1 181.1,294.6"/><path class="w" d="M175,840 V800 A10,10 0 0 1 195,800 V840 Z"/><rect class="b" x="350" y="660" width="50" height="180"/><path class="b" d="M344,660 L375,580 L406,660 Z"/><polygon class="a" points="375,556 377.5,562.6 384.5,562.9 379,567.3 380.9,574.1 375,570.2 369.1,574.1 371,567.3 365.5,562.9 372.5,562.6"/><rect class="b" x="470" y="760" width="70" height="80"/><rect class="b" x="462" y="752" width="86" height="8"/><path class="b" d="M494,752 L490,700 C488,680 492,664 500,656 L512,656 C522,664 524,680 520,700 L518,752 Z"/><circle class="b" cx="506" cy="645" r="10"/><path class="l" d="M514,668 C530,656 548,640 566,626"/><path class="l" d="M515,674 C532,662 550,648 566,632"/><path class="l" d="M498,668 C490,690 492,706 498,716"/><path class="b" d="M620,840 L630,600 L650,600 L660,840 Z"/><path class="b" d="M630,600 L640,570 L650,600"/><polygon class="a" points="640,628 643,635.9 651.4,636.3 644.8,641.6 647.1,649.7 640,645 632.9,649.7 635.2,641.6 628.6,636.3 637,635.9"/><rect class="b" x="604" y="828" width="72" height="12"/><rect class="b" x="712" y="772" width="90" height="34"/><rect class="b" x="780" y="744" width="30" height="34"/><path class="l" d="M730,772 L730,744"/><rect class="b" x="724" y="738" width="12" height="6"/><circle class="b" cx="800" cy="816" r="26"/><circle class="b" cx="800" cy="816" r="6"/><circle class="b" cx="724" cy="826" r="15"/><circle class="b" cx="724" cy="826" r="4"/><path class="l" d="M806,816 L826,816"/><path class="l" d="M805.2,819 L822.5,829"/><path class="l" d="M803,821.2 L813,838.5"/><path class="l" d="M800,822 L800,842"/><path class="l" d="M797,821.2 L787,838.5"/><path class="l" d="M794.8,819 L777.5,829"/><path class="l" d="M794,816 L774,816"/><path class="l" d="M794.8,813 L777.5,803"/><path class="l" d="M797,810.8 L787,793.5"/><path class="l" d="M800,810 L800,790"/><path class="l" d="M803,810.8 L813,793.5"/><path class="l" d="M805.2,813 L822.5,803"/><path class="l" d="M1080,840 L1100,560 L1120,840 M1088,700 H1112 M1094,620 H1106 M1070,600 H1130 M1078,650 H1122 M1084,700 L1116,760 M1116,700 L1084,760"/><path class="l" d="M1130,600 Q1170,630 1210,606 M1070,600 Q1020,630 980,612"/><rect class="b" x="1200" y="690" width="220" height="150"/><rect class="w" x="1214" y="716" width="22" height="34"/><rect class="w" x="1248" y="716" width="22" height="34"/><rect class="w" x="1282" y="716" width="22" height="34"/><rect class="w" x="1316" y="716" width="22" height="34"/><rect class="w" x="1350" y="716" width="22" height="34"/><rect class="w" x="1384" y="716" width="22" height="34"/><rect class="w" x="1214" y="772" width="22" height="34"/><rect class="w" x="1248" y="772" width="22" height="34"/><rect class="w" x="1282" y="772" width="22" height="34"/><rect class="w" x="1316" y="772" width="22" height="34"/><rect class="w" x="1350" y="772" width="22" height="34"/><rect class="w" x="1384" y="772" width="22" height="34"/><path class="b" d="M1200,690 L1310,640 L1420,690"/><path class="b" d="M1430,840 L1440,640 C1440,610 1490,610 1490,640 L1500,840 Z"/><path class="l" d="M1440,700 H1490 M1442,760 H1494"/><path class="l" d="M1420,700 L1480,600 L1500,600"/><path class="b" d="M1225,690 L1228,470 H1242 L1245,690"/><path class="l" d="M1227,510 H1243 M1227,560 H1243"/><path class="l" d="M1235,470 c-18.2,-23.4 23.4,-39 5.2,-65 c-18.2,-26 28.6,-44.2 13,-80.6"/><path class="b" d="M1265,690 L1268,500 H1282 L1285,690"/><path class="l" d="M1267,540 H1283 M1267,590 H1283"/><path class="l" d="M1275,500 c-18.2,-23.4 23.4,-39 5.2,-65 c-18.2,-26 28.6,-44.2 13,-80.6"/><path class="b" d="M1530,840 L1533,450 H1547 L1550,840"/><path class="l" d="M1532,490 H1548 M1532,540 H1548"/><path class="l" d="M1540,450 c-18.2,-23.4 23.4,-39 5.2,-65 c-18.2,-26 28.6,-44.2 13,-80.6"/><path class="b" d="M1570,840 L1573,490 H1587 L1590,840"/><path class="l" d="M1572,530 H1588 M1572,580 H1588"/><path class="l" d="M1580,490 c-18.2,-23.4 23.4,-39 5.2,-65 c-18.2,-26 28.6,-44.2 13,-80.6"/><polygon class="a" points="1310,652 1313,659.9 1321.4,660.3 1314.8,665.6 1317.1,673.7 1310,669 1302.9,673.7 1305.2,665.6 1298.6,660.3 1307,659.9"/><polygon class="a" points="300,131 302.2,136.9 308.6,137.2 303.6,141.2 305.3,147.3 300,143.8 294.7,147.3 296.4,141.2 291.4,137.2 297.8,136.9"/><polygon class="a" points="420,224 421.5,228 425.7,228.1 422.4,230.8 423.5,234.9 420,232.5 416.5,234.9 417.6,230.8 414.3,228.1 418.5,228"/><polygon class="a" points="760,153 761.7,157.6 766.7,157.8 762.8,160.9 764.1,165.7 760,162.9 755.9,165.7 757.2,160.9 753.3,157.8 758.3,157.6"/><polygon class="a" points="980,245 981.2,248.3 984.8,248.5 982,250.6 982.9,254 980,252.1 977.1,254 978,250.6 975.2,248.5 978.8,248.3"/><polygon class="a" points="1160,142 1162,147.3 1167.6,147.5 1163.2,151 1164.7,156.5 1160,153.4 1155.3,156.5 1156.8,151 1152.4,147.5 1158,147.3"/><polygon class="a" points="60,254 61.5,258 65.7,258.1 62.4,260.8 63.5,264.9 60,262.5 56.5,264.9 57.6,260.8 54.3,258.1 58.5,258"/><polygon class="a" points="620,295 621.2,298.3 624.8,298.5 622,300.6 622.9,304 620,302.1 617.1,304 618,300.6 615.2,298.5 618.8,298.3"/><circle class="b" cx="1430" cy="200" r="16"/><path class="l" d="M1442,210 L1520,262 M1446,202 L1530,236 M1418,212 L1380,280 M1424,214 L1404,290"/><path class="l t" d="M1330,300 q40,-60 90,-90"/></svg><svg class="era-scene" data-era="Современный период" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice"><rect class="b" x="60" y="680" width="300" height="160"/><path class="w" d="M80,752 V720 A8,8 0 0 1 96,720 V752 Z"/><path class="w" d="M120,752 V720 A8,8 0 0 1 136,720 V752 Z"/><path class="w" d="M160,752 V720 A8,8 0 0 1 176,720 V752 Z"/><path class="w" d="M200,752 V720 A8,8 0 0 1 216,720 V752 Z"/><path class="w" d="M240,752 V720 A8,8 0 0 1 256,720 V752 Z"/><path class="w" d="M280,752 V720 A8,8 0 0 1 296,720 V752 Z"/><path class="w" d="M320,752 V720 A8,8 0 0 1 336,720 V752 Z"/><path class="w" d="M80,816 V784 A8,8 0 0 1 96,784 V816 Z"/><path class="w" d="M120,816 V784 A8,8 0 0 1 136,784 V816 Z"/><path class="w" d="M160,816 V784 A8,8 0 0 1 176,784 V816 Z"/><path class="w" d="M200,816 V784 A8,8 0 0 1 216,784 V816 Z"/><path class="w" d="M240,816 V784 A8,8 0 0 1 256,784 V816 Z"/><path class="w" d="M280,816 V784 A8,8 0 0 1 296,784 V816 Z"/><path class="w" d="M320,816 V784 A8,8 0 0 1 336,784 V816 Z"/><rect class="b" x="150" y="600" width="120" height="80"/><rect class="b" x="178" y="540" width="64" height="60"/><path class="w" d="M192,586 V558 A6,6 0 0 1 204,558 V586 Z"/><path class="w" d="M216,586 V558 A6,6 0 0 1 228,558 V586 Z"/><path class="b" d="M173.0,540 C167.0,492.7 206,479.8 210,454 C214,479.8 253.0,492.7 247.0,540 Z"/><path class="l" d="M210,454 L210,432"/><path class="l" d="M202,440 L218,440"/><path class="l" d="M205,448 L215,444"/><rect class="b" x="90" y="630" width="40" height="50"/><path class="b" d="M88.0,630 C82.0,599.2 106,590.8 110,574 C114,590.8 138.0,599.2 132.0,630 Z"/><path class="l" d="M110,574 L110,552"/><path class="l" d="M102,560 L118,560"/><path class="l" d="M105,568 L115,564"/><rect class="b" x="290" y="630" width="40" height="50"/><path class="b" d="M288.0,630 C282.0,599.2 306,590.8 310,574 C314,590.8 338.0,599.2 332.0,630 Z"/><path class="l" d="M310,574 L310,552"/><path class="l" d="M302,560 L318,560"/><path class="l" d="M305,568 L315,564"/><rect class="b" x="149" y="590" width="32" height="10"/><path class="b" d="M147.0,590 C141.0,564.7 161,557.8 165,544 C169,557.8 189.0,564.7 183.0,590 Z"/><path class="l" d="M165,544 L165,522"/><path class="l" d="M157,530 L173,530"/><path class="l" d="M160,538 L170,534"/><rect class="b" x="239" y="590" width="32" height="10"/><path class="b" d="M237.0,590 C231.0,564.7 251,557.8 255,544 C259,557.8 279.0,564.7 273.0,590 Z"/><path class="l" d="M255,544 L255,522"/><path class="l" d="M247,530 L263,530"/><path class="l" d="M250,538 L260,534"/><path class="l" d="M60,680 H360"/><rect class="b" x="400" y="720" width="110" height="120"/><path class="b" d="M400,720 L455,680 L510,720"/><rect class="b" x="430" y="600" width="50" height="120"/><path class="b" d="M424,600 L455,500 L486,600 Z"/><path class="l" d="M455,500 L455,470"/><path class="l" d="M445,482 L465,482"/><path class="w" d="M442,650 V625 A5,5 0 0 1 452,625 V650 Z"/><path class="w" d="M458,650 V625 A5,5 0 0 1 468,625 V650 Z"/><path class="w" d="M414,784 V756 A6,6 0 0 1 426,756 V784 Z"/><path class="w" d="M438,784 V756 A6,6 0 0 1 450,756 V784 Z"/><path class="w" d="M462,784 V756 A6,6 0 0 1 474,756 V784 Z"/><path class="w" d="M486,784 V756 A6,6 0 0 1 498,756 V784 Z"/><path class="l t" d="M520,852 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0"/><path class="l t" d="M520,862 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0 q20,-4 40,0"/><path class="l t" d="M520,872 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0 q20,4 40,0"/><path class="b" d="M520,800 H1180"/><path class="l" d="M520,808 H1180"/><path class="l" d="M540,800 Q640,690 740,800"/><path class="l" d="M560,800 L560,762.4"/><path class="l" d="M580,800 L580,731.6"/><path class="l" d="M600,800 L600,709.6"/><path class="l" d="M620,800 L620,696.4"/><path class="l" d="M640,800 L640,692"/><path class="l" d="M660,800 L660,696.4"/><path class="l" d="M680,800 L680,709.6"/><path class="l" d="M700,800 L700,731.6"/><path class="l" d="M720,800 L720,762.4"/><path class="l" d="M636,808 V846 M644,808 V846"/><path class="l" d="M750,800 Q850,690 950,800"/><path class="l" d="M770,800 L770,762.4"/><path class="l" d="M790,800 L790,731.6"/><path class="l" d="M810,800 L810,709.6"/><path class="l" d="M830,800 L830,696.4"/><path class="l" d="M850,800 L850,692"/><path class="l" d="M870,800 L870,696.4"/><path class="l" d="M890,800 L890,709.6"/><path class="l" d="M910,800 L910,731.6"/><path class="l" d="M930,800 L930,762.4"/><path class="l" d="M846,808 V846 M854,808 V846"/><path class="l" d="M960,800 Q1060,690 1160,800"/><path class="l" d="M980,800 L980,762.4"/><path class="l" d="M1000,800 L1000,731.6"/><path class="l" d="M1020,800 L1020,709.6"/><path class="l" d="M1040,800 L1040,696.4"/><path class="l" d="M1060,800 L1060,692"/><path class="l" d="M1080,800 L1080,696.4"/><path class="l" d="M1100,800 L1100,709.6"/><path class="l" d="M1120,800 L1120,731.6"/><path class="l" d="M1140,800 L1140,762.4"/><path class="l" d="M1056,808 V846 M1064,808 V846"/><rect class="b" x="1200" y="560" width="80" height="280"/><rect class="w" x="1208" y="574" width="9" height="14"/><rect class="w" x="1224" y="574" width="9" height="14"/><rect class="w" x="1240" y="574" width="9" height="14"/><rect class="w" x="1256" y="574" width="9" height="14"/><rect class="w" x="1208" y="600" width="9" height="14"/><rect class="w" x="1224" y="600" width="9" height="14"/><rect class="w" x="1240" y="600" width="9" height="14"/><rect class="w" x="1256" y="600" width="9" height="14"/><rect class="w" x="1208" y="626" width="9" height="14"/><rect class="w" x="1224" y="626" width="9" height="14"/><rect class="w" x="1240" y="626" width="9" height="14"/><rect class="w" x="1256" y="626" width="9" height="14"/><rect class="w" x="1208" y="652" width="9" height="14"/><rect class="w" x="1224" y="652" width="9" height="14"/><rect class="w" x="1240" y="652" width="9" height="14"/><rect class="w" x="1256" y="652" width="9" height="14"/><rect class="w" x="1208" y="678" width="9" height="14"/><rect class="w" x="1224" y="678" width="9" height="14"/><rect class="w" x="1240" y="678" width="9" height="14"/><rect class="w" x="1256" y="678" width="9" height="14"/><rect class="w" x="1208" y="704" width="9" height="14"/><rect class="w" x="1224" y="704" width="9" height="14"/><rect class="w" x="1240" y="704" width="9" height="14"/><rect class="w" x="1256" y="704" width="9" height="14"/><rect class="w" x="1208" y="730" width="9" height="14"/><rect class="w" x="1224" y="730" width="9" height="14"/><rect class="w" x="1240" y="730" width="9" height="14"/><rect class="w" x="1256" y="730" width="9" height="14"/><rect class="w" x="1208" y="756" width="9" height="14"/><rect class="w" x="1224" y="756" width="9" height="14"/><rect class="w" x="1240" y="756" width="9" height="14"/><rect class="w" x="1256" y="756" width="9" height="14"/><rect class="w" x="1208" y="782" width="9" height="14"/><rect class="w" x="1224" y="782" width="9" height="14"/><rect class="w" x="1240" y="782" width="9" height="14"/><rect class="w" x="1256" y="782" width="9" height="14"/><rect class="b" x="1290" y="620" width="70" height="220"/><rect class="w" x="1298" y="634" width="9" height="14"/><rect class="w" x="1314" y="634" width="9" height="14"/><rect class="w" x="1330" y="634" width="9" height="14"/><rect class="w" x="1298" y="660" width="9" height="14"/><rect class="w" x="1314" y="660" width="9" height="14"/><rect class="w" x="1330" y="660" width="9" height="14"/><rect class="w" x="1298" y="686" width="9" height="14"/><rect class="w" x="1314" y="686" width="9" height="14"/><rect class="w" x="1330" y="686" width="9" height="14"/><rect class="w" x="1298" y="712" width="9" height="14"/><rect class="w" x="1314" y="712" width="9" height="14"/><rect class="w" x="1330" y="712" width="9" height="14"/><rect class="w" x="1298" y="738" width="9" height="14"/><rect class="w" x="1314" y="738" width="9" height="14"/><rect class="w" x="1330" y="738" width="9" height="14"/><rect class="w" x="1298" y="764" width="9" height="14"/><rect class="w" x="1314" y="764" width="9" height="14"/><rect class="w" x="1330" y="764" width="9" height="14"/><rect class="w" x="1298" y="790" width="9" height="14"/><rect class="w" x="1314" y="790" width="9" height="14"/><rect class="w" x="1330" y="790" width="9" height="14"/><rect class="b" x="1370" y="520" width="90" height="320"/><rect class="w" x="1378" y="534" width="9" height="14"/><rect class="w" x="1394" y="534" width="9" height="14"/><rect class="w" x="1410" y="534" width="9" height="14"/><rect class="w" x="1426" y="534" width="9" height="14"/><rect class="w" x="1442" y="534" width="9" height="14"/><rect class="w" x="1378" y="560" width="9" height="14"/><rect class="w" x="1394" y="560" width="9" height="14"/><rect class="w" x="1410" y="560" width="9" height="14"/><rect class="w" x="1426" y="560" width="9" height="14"/><rect class="w" x="1442" y="560" width="9" height="14"/><rect class="w" x="1378" y="586" width="9" height="14"/><rect class="w" x="1394" y="586" width="9" height="14"/><rect class="w" x="1410" y="586" width="9" height="14"/><rect class="w" x="1426" y="586" width="9" height="14"/><rect class="w" x="1442" y="586" width="9" height="14"/><rect class="w" x="1378" y="612" width="9" height="14"/><rect class="w" x="1394" y="612" width="9" height="14"/><rect class="w" x="1410" y="612" width="9" height="14"/><rect class="w" x="1426" y="612" width="9" height="14"/><rect class="w" x="1442" y="612" width="9" height="14"/><rect class="w" x="1378" y="638" width="9" height="14"/><rect class="w" x="1394" y="638" width="9" height="14"/><rect class="w" x="1410" y="638" width="9" height="14"/><rect class="w" x="1426" y="638" width="9" height="14"/><rect class="w" x="1442" y="638" width="9" height="14"/><rect class="w" x="1378" y="664" width="9" height="14"/><rect class="w" x="1394" y="664" width="9" height="14"/><rect class="w" x="1410" y="664" width="9" height="14"/><rect class="w" x="1426" y="664" width="9" height="14"/><rect class="w" x="1442" y="664" width="9" height="14"/><rect class="w" x="1378" y="690" width="9" height="14"/><rect class="w" x="1394" y="690" width="9" height="14"/><rect class="w" x="1410" y="690" width="9" height="14"/><rect class="w" x="1426" y="690" width="9" height="14"/><rect class="w" x="1442" y="690" width="9" height="14"/><rect class="w" x="1378" y="716" width="9" height="14"/><rect class="w" x="1394" y="716" width="9" height="14"/><rect class="w" x="1410" y="716" width="9" height="14"/><rect class="w" x="1426" y="716" width="9" height="14"/><rect class="w" x="1442" y="716" width="9" height="14"/><rect class="w" x="1378" y="742" width="9" height="14"/><rect class="w" x="1394" y="742" width="9" height="14"/><rect class="w" x="1410" y="742" width="9" height="14"/><rect class="w" x="1426" y="742" width="9" height="14"/><rect class="w" x="1442" y="742" width="9" height="14"/><rect class="w" x="1378" y="768" width="9" height="14"/><rect class="w" x="1394" y="768" width="9" height="14"/><rect class="w" x="1410" y="768" width="9" height="14"/><rect class="w" x="1426" y="768" width="9" height="14"/><rect class="w" x="1442" y="768" width="9" height="14"/><rect class="w" x="1378" y="794" width="9" height="14"/><rect class="w" x="1394" y="794" width="9" height="14"/><rect class="w" x="1410" y="794" width="9" height="14"/><rect class="w" x="1426" y="794" width="9" height="14"/><rect class="w" x="1442" y="794" width="9" height="14"/><path class="l" d="M1415,520 L1415,470"/><path class="l" d="M1405,486 L1425,486"/><path class="b" d="M1496,840 L1498,600 H1502 L1504,840"/><circle class="b" cx="1500" cy="600" r="4"/><path class="b" d="M1500,600 L1505,530 L1500,530 Z"/><path class="b" d="M1500,600 L1558.1,639.3 L1560.6,635 Z"/><path class="b" d="M1500,600 L1436.9,630.7 L1439.4,635 Z"/><path class="b" d="M1566,840 L1568,650 H1572 L1574,840"/><circle class="b" cx="1570" cy="650" r="4"/><path class="b" d="M1570,650 L1575,580 L1570,580 Z"/><path class="b" d="M1570,650 L1628.1,689.3 L1630.6,685 Z"/><path class="b" d="M1570,650 L1506.9,680.7 L1509.4,685 Z"/><path class="b" d="M380,840 V814 M366,816 C354,790 370,770 380,772 C392,768 406,790 394,816 Z"/><path class="b" d="M1190,840 V814 M1176,816 C1164,790 1180,770 1190,772 C1202,768 1216,790 1204,816 Z"/><path class="b" d="M1460,840 V814 M1446,816 C1434,790 1450,770 1460,772 C1472,768 1486,790 1474,816 Z"/><path class="b" d="M300,190 l34,-6 l10,-14 l6,0 l-4,14 l24,-4 l6,-8 l4,0 l-2,10 l-6,2 l-62,14 Z"/><path class="l t" d="M120,212 Q200,206 290,196"/><path class="b" d="M820,220 c12.0,-19.2 40.8,-16.8 48.0,-2.4 c9.6,-21.599999999999998 50.4,-21.599999999999998 57.599999999999994,2.4 c16.8,-7.199999999999999 36.0,4.8 31.2,16.8 H820 Z"/><path class="b" d="M1100,300 c9.0,-14.4 30.6,-12.6 36.0,-1.8 c7.2,-16.2 37.800000000000004,-16.2 43.2,1.8 c12.6,-5.4 27.0,3.6 23.400000000000002,12.6 H1100 Z"/><circle class="b" cx="1450" cy="190" r="28"/><circle class="l" cx="1450" cy="190" r="21"/><path class="l" d="M1486,190 L1508,190"/><path class="l" d="M1484.8,199.3 L1498.3,202.9"/><path class="l" d="M1481.2,208 L1500.2,219"/><path class="l" d="M1475.5,215.5 L1485.4,225.4"/><path class="l" d="M1468,221.2 L1479,240.2"/><path class="l" d="M1459.3,224.8 L1462.9,238.3"/><path class="l" d="M1450,226 L1450,248"/><path class="l" d="M1440.7,224.8 L1437.1,238.3"/><path class="l" d="M1432,221.2 L1421,240.2"/><path class="l" d="M1424.5,215.5 L1414.6,225.4"/><path class="l" d="M1418.8,208 L1399.8,219"/><path class="l" d="M1415.2,199.3 L1401.7,202.9"/><path class="l" d="M1414,190 L1392,190"/><path class="l" d="M1415.2,180.7 L1401.7,177.1"/><path class="l" d="M1418.8,172 L1399.8,161"/><path class="l" d="M1424.5,164.5 L1414.6,154.6"/><path class="l" d="M1432,158.8 L1421,139.8"/><path class="l" d="M1440.7,155.2 L1437.1,141.7"/><path class="l" d="M1450,154 L1450,132"/><path class="l" d="M1459.3,155.2 L1462.9,141.7"/><path class="l" d="M1468,158.8 L1479,139.8"/><path class="l" d="M1475.5,164.5 L1485.4,154.6"/><path class="l" d="M1481.2,172 L1500.2,161"/><path class="l" d="M1484.8,180.7 L1498.3,177.1"/><path class="l" d="M640,280 q7,-7 13,0 q6,-7 13,0"/><path class="l" d="M672,292 q7,-7 13,0 q6,-7 13,0"/></svg></div>
+
+    <!-- ШАПКА И НАВИГАЦИЯ -->
+    <header class="sticky top-0 z-40 bg-parchment/95 backdrop-blur-md border-b border-stone-200/80 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
+                <!-- Логотип и название -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('catalog')">
+                    <div class="w-10 h-10 rounded-xl bg-terracotta text-parchment flex items-center justify-center shadow-inner shrink-0 border border-bronze/40">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 9h.01M15 9h.01M9 12h.01M15 12h.01" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="text-[11px] uppercase tracking-widest text-bronze font-semibold">Электронный архив • МОУ «РРГ №1»</div>
+                        <h1 class="text-lg sm:text-xl font-bold text-graphite leading-tight">Памятники г. Рыбницы и Рыбницкого района</h1>
+                    </div>
+                </div>
+
+                <!-- Навигация по вкладкам + кнопка добавления -->
+                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <nav class="flex bg-parchmentDark p-1 rounded-xl border border-stone-200/70">
+                        <button onclick="switchTab('catalog')" id="tab-btn-catalog" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-terracotta shadow-sm">
+                            Каталог объектов
+                        </button>
+                        <button onclick="switchTab('map')" id="tab-btn-map" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-stone-600 hover:text-graphite">
+                            Карта маршрутов
+                        </button>
+                        <button onclick="switchTab('about')" id="tab-btn-about" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-stone-600 hover:text-graphite">
+                            О проекте
+                        </button>
+                    </nav>
+                    <button onclick="openAddModal()" class="px-3 py-2 rounded-xl bg-terracotta hover:bg-terracottaLight text-white text-xs sm:text-sm font-medium shadow-sm transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        <span class="hidden sm:inline">Добавить карточку</span>
+                        <span class="sm:hidden">Добавить</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- HERO-БЛОК СО СТАТИСТИКОЙ ИЗ ПРОЕКТА -->
+    <section class="hero-map relative overflow-hidden">
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div class="lg:col-span-7 space-y-2.5">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-bronze/15 text-bronze text-xs font-semibold border border-bronze/30">
+                        <span>Исследовательский проект по истории • 2026</span>
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-graphite leading-snug">
+                        Историко-культурное наследие Левобережья Днестра в цифровом формате
+                    </h2>
+                    <p class="text-sm sm:text-base text-stone-600 leading-relaxed max-w-2xl">
+                        Систематизированный виртуальный каталог памятников археологии, архитектуры, трудовой и воинской славы города Рыбницы и сёл района — от палеолитических стоянок до мемориалов XXI века.
+                    </p>
+                </div>
+
+                <!-- 4 карточки статистики -->
+                <div class="lg:col-span-5 grid grid-cols-2 gap-3">
+                    <div class="bg-white/85 backdrop-blur-sm p-3.5 rounded-2xl border border-stone-200/80 shadow-sm">
+                        <div class="text-2xl sm:text-3xl font-serif-title font-bold text-terracotta">13</div>
+                        <div class="text-xs text-stone-600 font-medium mt-0.5">объектов республиканского значения</div>
+                    </div>
+                    <div class="bg-white/85 backdrop-blur-sm p-3.5 rounded-2xl border border-stone-200/80 shadow-sm">
+                        <div class="text-2xl sm:text-3xl font-serif-title font-bold text-bronze">52</div>
+                        <div class="text-xs text-stone-600 font-medium mt-0.5">объекта местного значения в реестре</div>
+                    </div>
+                    <div class="bg-white/85 backdrop-blur-sm p-3.5 rounded-2xl border border-stone-200/80 shadow-sm">
+                        <div class="text-2xl sm:text-3xl font-serif-title font-bold text-graphite">4</div>
+                        <div class="text-xs text-stone-600 font-medium mt-0.5">исторические эпохи в классификации</div>
+                    </div>
+                    <div class="bg-white/85 backdrop-blur-sm p-3.5 rounded-2xl border border-stone-200/80 shadow-sm cursor-pointer hover:border-terracotta/50 transition" onclick="switchTab('map')">
+                        <div class="text-2xl sm:text-3xl font-serif-title font-bold text-terracotta">3</div>
+                        <div class="text-xs text-stone-600 font-medium mt-0.5 flex items-center justify-between">
+                            <span>экскурсионных маршрута</span>
+                            <span class="text-terracotta font-bold">→</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ВКЛАДКА 1: КАТАЛОГ ПАМЯТНИКОВ -->
+        <div id="view-catalog" class="animate-fade-in space-y-6">
+            
+            <!-- Панель поиска и двойной фильтрации -->
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-stone-200/90 shadow-sm space-y-4">
+                <div class="flex flex-col md:flex-row gap-3 justify-between">
+                    <!-- Поиск -->
+                    <div class="relative flex-grow">
+                        <svg class="w-5 h-5 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <input type="text" id="searchInput" oninput="applyFilters()" placeholder="Поиск по названию, населённому пункту или личности (например: Строенцы, Витгенштейн, Меднек)..." 
+                            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-parchment border border-stone-200 text-sm focus:outline-none focus:border-terracotta transition">
+                    </div>
+                    <!-- Сброс фильтров -->
+                    <button onclick="resetFilters()" class="px-4 py-2.5 rounded-xl border border-stone-200 text-stone-600 hover:text-terracotta hover:border-terracotta/40 text-sm font-medium transition shrink-0">
+                        Сбросить фильтры
+                    </button>
+                </div>
+
+                <!-- Фильтр 1: Хронологический период -->
+                <div class="space-y-1.5">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-stone-400">Хронологический период:</div>
+                    <div class="chip-row" id="eraFilters">
+                        <button type="button" data-era="all" onclick="setEraFilter('all')" class="era-btn chip chip--terracotta is-active"><span class="chip-dot"></span><span class="chip-label">Все эпохи</span><span class="chip-count"></span></button>
+                        <button type="button" data-era="Древнейший период" onclick="setEraFilter('Древнейший период')" class="era-btn chip chip--terracotta" title="Древнейший период: от палеолита (≈200 тыс. лет назад) до IV в. до н. э."><span class="chip-dot"></span><span class="chip-label">Древнейший период</span><span class="chip-years" aria-hidden="true"><span>до IV в. до н. э.</span></span><span class="chip-count"></span></button>
+                        <button type="button" data-era="Российская империя" onclick="setEraFilter('Российская империя')" class="era-btn chip chip--terracotta" title="Российская империя: 1792–1917 (с Ясского мира до революции)"><span class="chip-dot"></span><span class="chip-label">Российская империя</span><span class="chip-years" aria-hidden="true"><span>1792–1917</span></span><span class="chip-count"></span></button>
+                        <button type="button" data-era="Советский период" onclick="setEraFilter('Советский период')" class="era-btn chip chip--terracotta" title="Советский период: 1917–1990"><span class="chip-dot"></span><span class="chip-label">Советский период</span><span class="chip-years" aria-hidden="true"><span>1917–1990</span></span><span class="chip-count"></span></button>
+                        <button type="button" data-era="Современный период" onclick="setEraFilter('Современный период')" class="era-btn chip chip--terracotta" title="Современный период: с 1991 г. по наши дни"><span class="chip-dot"></span><span class="chip-label">Современность</span><span class="chip-years" aria-hidden="true"><span>с 1991</span></span><span class="chip-count"></span></button>
+                    </div>
+                    <!-- Лента времени -->
+                    <div class="era-rail" id="eraRail" data-active="all" aria-hidden="true">
+                        <div class="era-rail-track">
+                            <div class="era-rail-fill"></div>
+                            <button type="button" tabindex="-1" class="era-rail-seg" style="--i:0" onclick="setEraFilter('Древнейший период')" title="Древнейший период"></button>
+                            <button type="button" tabindex="-1" class="era-rail-seg" style="--i:1" onclick="setEraFilter('Российская империя')" title="Российская империя"></button>
+                            <button type="button" tabindex="-1" class="era-rail-seg" style="--i:2" onclick="setEraFilter('Советский период')" title="Советский период"></button>
+                            <button type="button" tabindex="-1" class="era-rail-seg" style="--i:3" onclick="setEraFilter('Современный период')" title="Современный период"></button>
+                        </div>
+                        <div class="era-rail-ticks">
+                            <span data-t="0">палеолит</span>
+                            <span data-t="1">1792</span>
+                            <span data-t="2">1917</span>
+                            <span data-t="3">1990/91</span>
+                            <span data-t="4">наши дни</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Фильтр 2: Тематическая группа -->
+                <div class="space-y-1.5">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-stone-400">Тематическая группа:</div>
+                    <div class="chip-row" id="themeFilters">
+                        <button type="button" data-theme="all" onclick="setThemeFilter('all')" class="theme-btn chip chip--bronze is-active"><span class="chip-dot"></span><span class="chip-label">Все темы</span><span class="chip-count"></span></button>
+                        <button type="button" data-theme="Археология" onclick="setThemeFilter('Археология')" class="theme-btn chip chip--bronze"><span class="chip-dot"></span><span class="chip-label">Археология</span><span class="chip-count"></span></button>
+                        <button type="button" data-theme="Военно-исторические" onclick="setThemeFilter('Военно-исторические')" class="theme-btn chip chip--bronze"><span class="chip-dot"></span><span class="chip-label">Военно-исторические</span><span class="chip-count"></span></button>
+                        <button type="button" data-theme="Архитектура и храмы" onclick="setThemeFilter('Архитектура и храмы')" class="theme-btn chip chip--bronze"><span class="chip-dot"></span><span class="chip-label">Архитектура и храмы</span><span class="chip-count"></span></button>
+                        <button type="button" data-theme="Выдающиеся личности" onclick="setThemeFilter('Выдающиеся личности')" class="theme-btn chip chip--bronze" title="Выдающиеся личности"><span class="chip-dot"></span><span class="chip-label">Личности</span><span class="chip-count"></span></button>
+                        <button type="button" data-theme="Трудовая слава" onclick="setThemeFilter('Трудовая слава')" class="theme-btn chip chip--bronze"><span class="chip-dot"></span><span class="chip-label">Трудовая слава</span><span class="chip-count"></span></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Счётчик найденных объектов -->
+            <div class="flex items-center justify-between text-sm text-stone-600">
+                <div>Показано объектов в каталоге: <span id="catalogCount" class="font-bold text-graphite">0</span></div>
+                <div class="text-xs text-stone-500 hidden sm:block">Нажмите на карточку, чтобы открыть паспорт объекта (8 разделов)</div>
+            </div>
+
+            <!-- Сетка карточек -->
+            <div id="monumentsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Генерируется через JS -->
+            </div>
+
+            <!-- Пустой результат поиска -->
+            <div id="emptyState" class="hidden bg-white rounded-2xl border border-stone-200 p-10 text-center space-y-3">
+                <div class="text-3xl">🏛️</div>
+                <h3 class="text-lg font-bold text-graphite">Памятники по заданным критериям не найдены</h3>
+                <p class="text-sm text-stone-500 max-w-md mx-auto">Попробуйте изменить параметры поиска или сбросить выбранные фильтры эпохи и тематики.</p>
+                <button onclick="resetFilters()" class="px-4 py-2 rounded-xl bg-terracotta text-white text-sm font-medium">Показать все памятники</button>
+            </div>
+        </div>
+
+        <!-- ВКЛАДКА 2: ИНТЕРАКТИВНАЯ КАРТА МАРШРУТОВ -->
+        <div id="view-map" class="hidden animate-fade-in space-y-6">
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-stone-200 shadow-sm space-y-5">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-stone-100 pb-4">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-graphite">Интерактивная карта и экскурсионные маршруты</h2>
+                        <p class="text-sm text-stone-600 mt-1">Выберите тематический маршрут или нажмите на любой населённый пункт на схеме Рыбницкого района</p>
+                    </div>
+                    <!-- Кнопки выбора маршрута -->
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="selectRoute('all')" id="route-btn-all" class="route-btn chip chip--graphite is-active"><span class="chip-dot"></span><span class="chip-label">Все точки района</span></button>
+                        <button type="button" onclick="selectRoute('center')" id="route-btn-center" class="route-btn chip chip--terracotta"><span class="chip-dot"></span><span class="chip-label">1. Исторический центр Рыбницы</span></button>
+                        <button type="button" onclick="selectRoute('victory')" id="route-btn-victory" class="route-btn chip chip--terracotta"><span class="chip-dot"></span><span class="chip-label">2. Память Великой Победы</span></button>
+                        <button type="button" onclick="selectRoute('north')" id="route-btn-north" class="route-btn chip chip--terracotta"><span class="chip-dot"></span><span class="chip-label">3. Строенцы — Выхватинцы</span></button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- SVG-карта Рыбницкого района -->
+                    <div class="lg:col-span-7 bg-[#F3EFE6] rounded-2xl border border-stone-300/80 p-3 sm:p-4 relative overflow-hidden">
+                        <div class="flex items-center justify-between text-xs text-stone-500 mb-2 px-1">
+                            <span class="font-semibold uppercase tracking-wider">Схематическая карта-схема района</span>
+                            <span>р. Днестр (Левобережье)</span>
+                        </div>
+                        
+                        <button id="mapZoomOutBtn" onclick="showWholeDistrict()" class="hidden absolute z-10 top-12 right-6 px-3 py-1.5 rounded-lg bg-white/95 border border-stone-300 shadow-sm text-xs font-semibold text-graphite hover:text-terracotta transition">
+                            ⤢ Весь район
+                        </button>
+                        <svg id="districtMapSvg" viewBox="0 0 620 640" class="w-full h-auto rounded-xl bg-[#FAF7F0] border border-stone-200 shadow-inner">
+                            <!-- Карта построена по реальным координатам (OpenStreetMap): 1 км ≈ 9,5 ед., север вверху -->
+                            <defs>
+                                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#EAE4D7" stroke-width="1"/>
+                                </pattern>
+                            </defs>
+                            <rect width="620" height="640" fill="url(#grid)" />
+
+                            <!-- Граница Рыбницкого района -->
+                            <path d="M175.0,153.8 L233.0,166.4 L248.8,177.8 L257.9,192.6 L255.4,206.5 L236.1,245.1 L226.9,303.6 L216.9,327.8 L238.7,404.7 L229.0,439.6 L260.6,487.5 L253.6,528.8 L255.9,537.8 L278.1,559.1 L316.3,585.4 L325.4,600.2 L338.8,599.2 L336.7,585.1 L371.5,555.3 L375.9,546.9 L372.6,541.8 L348.8,554.7 L324.2,504.2 L359.5,486.4 L362.6,490.3 L372.3,485.6 L375.1,475.5 L373.2,471.1 L385.7,458.1 L383.7,453.4 L395.7,443.0 L390.0,425.8 L396.8,427.5 L407.3,411.0 L389.9,411.3 L390.2,394.8 L397.1,394.7 L397.2,369.1 L405.3,367.5 L386.3,330.2 L394.0,309.5 L417.7,296.1 L437.5,242.5 L416.7,233.2 L406.4,247.5 L396.9,246.4 L382.1,223.8 L388.4,205.8 L402.6,185.1 L413.8,173.6 L430.8,165.3 L441.2,151.8 L394.5,153.9 L399.9,148.5 L394.7,143.2 L392.6,154.1 L383.6,155.6 L372.8,71.0 L369.3,71.3 L365.7,40.0 L329.8,40.1 L329.2,45.7 L334.2,52.1 L307.1,51.3 L300.8,57.4 L309.7,61.6 L310.8,75.6 L305.8,66.9 L297.5,63.6 L302.7,89.8 L293.5,92.7 L278.2,93.9 L267.3,88.5 L264.3,94.0 L213.8,55.4 L203.0,64.7 L213.1,76.0 L212.2,92.8 L194.4,94.7 L194.2,106.7 L184.3,111.9 L193.5,121.2 L184.1,120.4 L190.6,137.1 L177.5,144.8 L175.0,153.8 Z" fill="#F2ECE0" stroke="#C9BFA9" stroke-width="2" stroke-linejoin="round"/>
+
+                            <!-- Река Днестр (западная граница района) -->
+                            <path d="M216,-5 C215.6,5.1 216.0,43.8 213.8,55.4 C211.6,67.0 203.1,61.3 203.0,64.7 C202.9,68.1 211.6,71.3 213.1,76.0 C214.6,80.7 215.3,89.7 212.2,92.8 C209.1,95.9 197.4,92.4 194.4,94.7 C191.4,97.0 195.9,103.8 194.2,106.7 C192.5,109.6 184.4,109.5 184.3,111.9 C184.2,114.3 193.5,119.8 193.5,121.2 C193.5,122.6 184.6,117.8 184.1,120.4 C183.6,123.1 191.7,133.0 190.6,137.1 C189.5,141.2 180.1,142.0 177.5,144.8 C174.9,147.6 165.8,150.2 175.0,153.8 C184.2,157.4 220.7,162.4 233.0,166.4 C245.3,170.4 244.7,173.4 248.8,177.8 C253.0,182.2 256.8,187.8 257.9,192.6 C259.0,197.4 259.0,197.8 255.4,206.5 C251.8,215.2 240.8,228.9 236.1,245.1 C231.3,261.3 230.1,289.8 226.9,303.6 C223.7,317.4 214.9,311.0 216.9,327.8 C218.9,344.6 236.7,386.1 238.7,404.7 C240.7,423.3 225.3,425.8 229.0,439.6 C232.7,453.4 256.5,472.6 260.6,487.5 C264.7,502.4 254.4,520.4 253.6,528.8 C252.8,537.2 251.8,532.8 255.9,537.8 C260.0,542.8 268.0,551.2 278.1,559.1 C288.2,567.0 308.4,578.5 316.3,585.4 C324.2,592.2 321.4,590.3 325.4,600.2 C329.3,610.1 337.6,637.5 340,645" fill="none" stroke="#8FB8CA" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+                            <path d="M216,-5 C215.6,5.1 216.0,43.8 213.8,55.4 C211.6,67.0 203.1,61.3 203.0,64.7 C202.9,68.1 211.6,71.3 213.1,76.0 C214.6,80.7 215.3,89.7 212.2,92.8 C209.1,95.9 197.4,92.4 194.4,94.7 C191.4,97.0 195.9,103.8 194.2,106.7 C192.5,109.6 184.4,109.5 184.3,111.9 C184.2,114.3 193.5,119.8 193.5,121.2 C193.5,122.6 184.6,117.8 184.1,120.4 C183.6,123.1 191.7,133.0 190.6,137.1 C189.5,141.2 180.1,142.0 177.5,144.8 C174.9,147.6 165.8,150.2 175.0,153.8 C184.2,157.4 220.7,162.4 233.0,166.4 C245.3,170.4 244.7,173.4 248.8,177.8 C253.0,182.2 256.8,187.8 257.9,192.6 C259.0,197.4 259.0,197.8 255.4,206.5 C251.8,215.2 240.8,228.9 236.1,245.1 C231.3,261.3 230.1,289.8 226.9,303.6 C223.7,317.4 214.9,311.0 216.9,327.8 C218.9,344.6 236.7,386.1 238.7,404.7 C240.7,423.3 225.3,425.8 229.0,439.6 C232.7,453.4 256.5,472.6 260.6,487.5 C264.7,502.4 254.4,520.4 253.6,528.8 C252.8,537.2 251.8,532.8 255.9,537.8 C260.0,542.8 268.0,551.2 278.1,559.1 C288.2,567.0 308.4,578.5 316.3,585.4 C324.2,592.2 321.4,590.3 325.4,600.2 C329.3,610.1 337.6,637.5 340,645" fill="none" stroke="#5A92AB" stroke-width="1.6" stroke-dasharray="6 4"/>
+                            <text x="0" y="0" fill="#467A91" font-size="12" font-weight="600" transform="translate(150,236) rotate(78)">река Днестр</text>
+
+                            <!-- Автодороги между населёнными пунктами -->
+                            <path d="M197.3,151.9 Q241.1,208.8 246.3,280.5 M246.3,280.5 Q229.3,303.6 222.5,331.5 M222.5,331.5 Q237.0,356.1 238.8,384.7 M238.8,384.7 Q234.4,418.9 243.6,452.2 M246.3,280.5 Q272.8,330.4 326.4,348.3 M326.4,348.3 Q346.5,372.5 375.4,385.0 M326.4,348.3 Q344.9,384.2 348.1,424.5" fill="none" stroke="#D8CEBE" stroke-width="3" stroke-linecap="round"/>
+
+                            <!-- Активная линия маршрута (динамически обновляется) -->
+                            <path id="activeRoutePath" d="" fill="none" stroke="#8B2635" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="route-line-animated hidden"/>
+
+                            <!-- Населённые пункты -->
+                            <g class="map-node cursor-pointer" data-loc="с. Строенцы" role="button" tabindex="0" aria-label="с. Строенцы" onclick="filterByLocation('с. Строенцы')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();filterByLocation('с. Строенцы')}">
+                                <circle cx="197.3" cy="151.9" r="14" fill="#8B2635" fill-opacity="0.15"/>
+                                <circle cx="197.3" cy="151.9" r="7" fill="#8B2635" stroke="#FFF" stroke-width="2"/>
+                                <text x="213.3" y="155.9" text-anchor="start" font-size="13" font-weight="700" fill="#1E242B" paint-order="stroke" stroke="#FAF7F0" stroke-width="3">с. Строенцы</text>
+                                <text x="213.3" y="169.9" text-anchor="start" font-size="10" fill="#6E655A" paint-order="stroke" stroke="#FAF7F0" stroke-width="3">Башня ветров, мельница, городище</text>
+                            </g><g class="map-node cursor-pointer" data-loc="г. Рыбница" role="button" tabindex="0" aria-label="г. Рыбница" onclick="filterByLocation('г. Рыбница')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();filterByLocation('г. Рыбница')}">
+                                <circle cx="246.3" cy="280.5" r="20" fill="#8B2635" fill-opacity="0.2"/>
+                                <circle cx="246.3" cy="280.5" r="10" fill="#8B2635" stroke="#FFF" stroke-width="2.5"/>
+                                <text x="268.3" y="284.5" text-anchor="start" font-size="15" font-weight="800" fill="#8B2635" paint-order="stroke" stroke="#FAF7F0" stroke-width="3">г. РЫБНИЦА</text>
+                                <text x="268.3" y="298.5" text-anchor="start" font-size="10" fill="#6E655A" paint-order="stroke" stroke="#FAF7F0" stroke-width="3">Мемориал Славы, собор, костёл, ХТЗ</text>
+                            </g><g class="map-node cursor-pointer" data-loc="с. Гидирим" role="button" tabindex="0" aria-label="с. Гидирим" onclick="filterByLocation('с. Гидирим')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();filterByLocation('с. Гидирим')}">
+                                <circle cx="222.5" cy="331.5" r="12" fill="#B58938" fill-opacity="0.2"/>
+                                <circle cx="222.5" cy="331.5" r="6" fill="#B58938" stroke="#FFF" stroke-width="2"/>
+                                <text x="208.5" y="335.5" text-anchor="end" font-size="12" font-weight="700" fill="#1E242B" paint-order="stroke" stroke="#FAF7F0" stroke-width="3">с. Гидирим</text>
+                                <text x="208.5" y="349.5" text-anchor="end" font-size="10" fill="#6E655A" paint-order="stroke" stroke="#FAF7F0" stroke-width="3">Мемориал с 10-метровой аркой</text>
+                            </g><g class="map-node cursor-pointer" data-loc="с. Выхватинцы" role="button" tabindex="0" aria-label="с. Выхватинцы" onclick="filterByLocation('с. Выхватинцы')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();filterByLocation('с. Выхватинцы')}">
+                                <circle cx="238.8" cy="384.7" r="14" fill="#8B2635" fill-opacity="0.15"/>
+                                <circle cx="238.8" cy="384.7" r="7" fill="#8B2635" stroke="#FFF" stroke-width="2"/>
+                                <text x="222.8" y="388.7" text-anchor="end" font-size="13" font-weight="700" fill="#1E242B" paint-order="stroke" stroke="#FAF7F0" stroke-width="3">с. Выхватинцы</text>
+                                <text x="222.8" y="402.7" text-anchor="end" font-size="10" fill="#6E655A" paint-order="stroke" stroke="#FAF7F0" stroke-width="3">Стоянки Вермитка, бюст Рубинштейна</text>
+                            </g><g class="map-node cursor-pointer" data-loc="с. Попенки" role="button" tabindex="0" aria-label="с. Попенки" onclick="filterByLocation('с. Попенки')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();filterByLocation('с. Попенки')}">
+                                <circle cx="243.6" cy="452.2" r="12" fill="#B58938" fill-opacity="0.2"/>
+                                <circle cx="243.6" cy="452.2" r="6" fill="#B58938" stroke="#FFF" stroke-width="2"/>
+                                <text x="229.6" y="456.2" text-anchor="end" font-size="12" font-weight="700" fill="#1E242B" paint-order="stroke" stroke="#FAF7F0" stroke-width="3">с. Попенки</text>
+                                <text x="229.6" y="470.2" text-anchor="end" font-size="10" fill="#6E655A" paint-order="stroke" stroke="#FAF7F0" stroke-width="3">Церковь Иоанна Богослова (1834)</text>
+                            </g><g class="map-node cursor-pointer" data-loc="с. Воронково" role="button" tabindex="0" aria-label="с. Воронково" onclick="filterByLocation('с. Воронково')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();filterByLocation('с. Воронково')}">
+                                <circle cx="326.4" cy="348.3" r="12" fill="#B58938" fill-opacity="0.2"/>
+                                <circle cx="326.4" cy="348.3" r="6" fill="#B58938" stroke="#FFF" stroke-width="2"/>
+                                <text x="340.4" y="352.3" text-anchor="start" font-size="12" font-weight="700" fill="#1E242B" paint-order="stroke" stroke="#FAF7F0" stroke-width="3">с. Воронково</text>
+                                <text x="340.4" y="366.3" text-anchor="start" font-size="10" fill="#6E655A" paint-order="stroke" stroke="#FAF7F0" stroke-width="3">Успенская церковь (1800)</text>
+                            </g><g class="map-node cursor-pointer" data-loc="с. Ленино" role="button" tabindex="0" aria-label="с. Ленино" onclick="filterByLocation('с. Ленино')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();filterByLocation('с. Ленино')}">
+                                <circle cx="375.4" cy="385.0" r="12" fill="#B58938" fill-opacity="0.2"/>
+                                <circle cx="375.4" cy="385.0" r="6" fill="#B58938" stroke="#FFF" stroke-width="2"/>
+                                <text x="389.4" y="389.0" text-anchor="start" font-size="12" font-weight="700" fill="#1E242B" paint-order="stroke" stroke="#FAF7F0" stroke-width="3">с. Ленино</text>
+                                <text x="389.4" y="403.0" text-anchor="start" font-size="10" fill="#6E655A" paint-order="stroke" stroke="#FAF7F0" stroke-width="3">Памятник первым коммунарам</text>
+                            </g><g class="map-node cursor-pointer" data-loc="с. Мокра" role="button" tabindex="0" aria-label="с. Мокра" onclick="filterByLocation('с. Мокра')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();filterByLocation('с. Мокра')}">
+                                <circle cx="348.1" cy="424.5" r="12" fill="#B58938" fill-opacity="0.2"/>
+                                <circle cx="348.1" cy="424.5" r="6" fill="#B58938" stroke="#FFF" stroke-width="2"/>
+                                <text x="362.1" y="428.5" text-anchor="start" font-size="12" font-weight="700" fill="#1E242B" paint-order="stroke" stroke="#FAF7F0" stroke-width="3">с. Мокра</text>
+                                <text x="362.1" y="442.5" text-anchor="start" font-size="10" fill="#6E655A" paint-order="stroke" stroke="#FAF7F0" stroke-width="3">Памятник Ф. А. Антосяку</text>
+                            </g>
+
+                            <!-- Роза ветров и масштаб -->
+                            <g transform="translate(570,62)" fill="#8A7A62">
+                                <path d="M0,-26 L6,0 L0,-5 L-6,0 Z" fill="#8B2635"/>
+                                <path d="M0,26 L6,0 L0,5 L-6,0 Z" opacity=".5"/>
+                                <text y="-31" text-anchor="middle" font-size="12" font-weight="700" fill="#6E655A">С</text>
+                            </g>
+                            <g transform="translate(30,606)">
+                                <path d="M0,0 H95 M0,-5 V5 M47.5,-3 V3 M95,-5 V5" stroke="#6E655A" stroke-width="1.5" fill="none"/>
+                                <text x="0" y="-9" font-size="10" fill="#6E655A">0</text>
+                                <text x="95" y="-9" font-size="10" fill="#6E655A" text-anchor="middle">10 км</text>
+                            </g>
+
+                            <!-- Выноска с названием объекта (показывается при приближении) -->
+                            <g id="mapCallout" class="hidden" pointer-events="none">
+                                <rect id="mapCalloutBox" rx="5" fill="#1E242B" fill-opacity="0.92"/>
+                                <text id="mapCalloutText" font-size="9" font-weight="600" fill="#FFFFFF"></text>
+                            </g>
+
+                            <!-- Легенда карты -->
+                            <g id="mapLegend" transform="translate(410, 556)">
+                                <rect width="196" height="68" rx="8" fill="#FFFFFF" fill-opacity="0.9" stroke="#D8CEBE"/>
+                                <circle cx="18" cy="20" r="6" fill="#8B2635"/>
+                                <text x="32" y="24" font-size="11" fill="#1E242B">Ключевые узлы маршрутов</text>
+                                <circle cx="18" cy="44" r="5" fill="#B58938"/>
+                                <text x="32" y="48" font-size="11" fill="#1E242B">Сёла с памятниками</text>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <!-- Описание маршрута и список остановок -->
+                    <div class="lg:col-span-5 space-y-4">
+                        <div id="routeInfoBox" class="bg-parchment p-4 rounded-2xl border border-stone-200 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                                <span id="routeBadge" class="px-2.5 py-0.5 rounded-md bg-terracotta/10 text-terracotta text-xs font-semibold">Обзорная карта</span>
+                                <span id="routeStats" class="text-xs font-medium text-stone-500">8 населённых пунктов</span>
+                            </div>
+                            <h3 id="routeTitle" class="text-lg font-bold text-graphite">Все объекты культурного наследия района</h3>
+                            <p id="routeDesc" class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                                Нажмите на любой населённый пункт на карте слева или выберите один из трёх разработанных экскурсионных маршрутов выше, чтобы увидеть последовательность остановок.
+                            </p>
+                        </div>
+
+                        <div class="space-y-2">
+                            <div class="text-xs font-semibold uppercase tracking-wider text-stone-400">Объекты на выбранном маршруте / в точке:</div>
+                            <div id="routeStopsList" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+                                <!-- Генерируется JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ВКЛАДКА 3: О ПРОЕКТЕ И МЕТОДОЛОГИЯ (Глава 2) -->
+        <div id="view-about" class="hidden animate-fade-in space-y-6">
+            <div class="bg-white p-6 sm:p-8 rounded-2xl border border-stone-200 shadow-sm space-y-6">
+                <div class="border-b border-stone-100 pb-4">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-bronze">Паспорт исследовательского проекта</div>
+                    <h2 class="text-2xl font-bold text-graphite mt-1">Памятники событиям и личностям г. Рыбницы и Рыбницкого района</h2>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-stone-700 leading-relaxed">
+                    <div class="space-y-3 bg-parchment p-5 rounded-2xl border border-stone-200/80">
+                        <h3 class="text-lg font-bold text-terracotta">Цель и задачи создания каталога</h3>
+                        <p>
+                            <strong>Цель исследования:</strong> создание электронного виртуального каталога памятников города Рыбницы и Рыбницкого района для систематизации краеведческих знаний и использования на уроках истории.
+                        </p>
+                        <ul class="list-disc list-inside space-y-1.5 text-stone-600">
+                            <li>Определение понятия «памятник» как носителя исторической памяти;</li>
+                            <li>Классификация объектов по хронологическому и тематическому признакам;</li>
+                            <li>Проектирование унифицированной информационной карточки из 8 блоков;</li>
+                            <li>Разработка интерактивного интерфейса и экскурсионных маршрутов.</li>
+                        </ul>
+                    </div>
+
+                    <div class="space-y-3 bg-parchment p-5 rounded-2xl border border-stone-200/80">
+                        <h3 class="text-lg font-bold text-bronze">Структура информационной карточки</h3>
+                        <p>Каждый объект в электронном каталоге описан по единому стандарту, включающему 8 обязательных блоков:</p>
+                        <ol class="list-decimal list-inside space-y-1 text-stone-600 text-xs sm:text-sm">
+                            <li>Официальное и историческое наименование;</li>
+                            <li>Местоположение и географическая привязка;</li>
+                            <li>Хронологическая и тематическая принадлежность;</li>
+                            <li>Дата создания / открытия и авторство;</li>
+                            <li>Охранный статус (республиканский / местный);</li>
+                            <li>Историческая справка о событии или личности;</li>
+                            <li>Архитектурное описание и оценка сохранности;</li>
+                            <li>Визуальный образ и привязка к карте маршрутов.</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ПОЛНАЯ ИНФОРМАЦИОННАЯ КАРТОЧКА ПАМЯТНИКА (8 БЛОКОВ) -->
+    <div id="detailModal" class="fixed inset-0 z-50 hidden bg-graphite/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl border border-stone-200 overflow-hidden my-auto animate-fade-in">
+            <!-- Шапка модального окна -->
+            <div class="bg-parchmentDark px-6 py-4 border-b border-stone-200 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-2">
+                    <span id="modalEraBadge" class="px-2.5 py-0.5 rounded-md bg-terracotta text-white text-xs font-medium">Эпоха</span>
+                    <span id="modalThemeBadge" class="px-2.5 py-0.5 rounded-md bg-bronze/20 text-bronze text-xs font-semibold">Тема</span>
+                </div>
+                <button onclick="closeDetailModal()" class="w-8 h-8 rounded-lg bg-white border border-stone-200 flex items-center justify-center text-stone-500 hover:text-terracotta transition">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Тело модального окна -->
+            <div class="p-6 max-h-[80vh] overflow-y-auto space-y-5">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                    <!-- Блок 8: Визуальный образ -->
+                    <div id="modalIllustration" class="md:col-span-5 h-56 rounded-xl bg-parchment border border-stone-200 flex items-center justify-center p-4">
+                        <!-- SVG иллюстрация -->
+                    </div>
+                    <div class="md:col-span-7 space-y-2.5">
+                        <div class="text-xs text-stone-400 uppercase tracking-wider font-semibold">1. Официальное наименование</div>
+                        <h3 id="modalTitle" class="text-2xl font-bold text-graphite leading-tight">Название памятника</h3>
+                        
+                        <div class="pt-1 space-y-1.5 text-sm">
+                            <div><span class="font-semibold text-stone-700">2. Местоположение:</span> <span id="modalLocation" class="text-stone-600"></span></div>
+                            <div><span class="font-semibold text-stone-700">3. Классификация:</span> <span id="modalClass" class="text-stone-600"></span></div>
+                            <div><span class="font-semibold text-stone-700">4. Дата и авторство:</span> <span id="modalDateAuthor" class="text-stone-600"></span></div>
+                            <div><span class="font-semibold text-stone-700">5. Охранный статус:</span> <span id="modalStatus" class="text-terracotta font-medium"></span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-stone-100">
+
+                <!-- Блоки 6 и 7 -->
+                <div class="space-y-4 text-sm leading-relaxed">
+                    <div class="bg-parchment p-4 rounded-xl border border-stone-200/70">
+                        <div class="font-bold text-graphite mb-1">6. Историческая справка</div>
+                        <p id="modalHistory" class="text-stone-700"></p>
+                    </div>
+
+                    <div class="bg-parchment p-4 rounded-xl border border-stone-200/70">
+                        <div class="font-bold text-graphite mb-1">7. Архитектурно-художественное описание и текущее состояние</div>
+                        <p id="modalCondition" class="text-stone-700"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Подвал модального окна -->
+            <div class="bg-parchment px-6 py-3.5 border-t border-stone-200 flex flex-wrap items-center justify-between gap-3">
+                <button id="modalShowOnMapBtn" class="px-4 py-2 rounded-xl bg-bronze hover:bg-bronzeLight text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+                    <span>📍 Показать на карте</span>
+                </button>
+                <button onclick="closeDetailModal()" class="px-4 py-2 rounded-xl border border-stone-300 bg-white text-stone-700 hover:bg-stone-50 text-xs sm:text-sm font-medium transition">
+                    Закрыть карточку
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ДОБАВЛЕНИЕ НОВОЙ КАРТОЧКИ -->
+    <div id="addModal" class="fixed inset-0 z-50 hidden bg-graphite/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-stone-200 overflow-hidden my-auto animate-fade-in">
+            <div class="bg-parchmentDark px-6 py-4 border-b border-stone-200 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-graphite">Добавление нового объекта в каталог</h3>
+                <button onclick="closeAddModal()" class="w-8 h-8 rounded-lg bg-white border border-stone-200 flex items-center justify-center text-stone-500 hover:text-terracotta">✕</button>
+            </div>
+            <form id="addMonumentForm" onsubmit="handleAddMonument(event)" class="p-6 space-y-3.5 text-sm max-h-[80vh] overflow-y-auto">
+                <div>
+                    <label class="block font-semibold text-stone-700 mb-1">1. Официальное наименование *</label>
+                    <input type="text" id="newTitle" required placeholder="Например: Памятник воинам-интернационалистам" class="w-full px-3.5 py-2 rounded-xl border border-stone-300 focus:border-terracotta focus:outline-none">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-stone-700 mb-1">2. Населённый пункт *</label>
+                        <select id="newLocation" class="w-full px-3.5 py-2 rounded-xl border border-stone-300 focus:border-terracotta focus:outline-none bg-white">
+                            <option value="г. Рыбница">г. Рыбница</option>
+                            <option value="с. Строенцы">с. Строенцы</option>
+                            <option value="с. Выхватинцы">с. Выхватинцы</option>
+                            <option value="с. Воронково">с. Воронково</option>
+                            <option value="с. Попенки">с. Попенки</option>
+                            <option value="с. Гидирим">с. Гидирим</option>
+                            <option value="с. Ленино">с. Ленино</option>
+                            <option value="с. Мокра">с. Мокра</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-stone-700 mb-1">3. Хронологический период *</label>
+                        <select id="newEra" class="w-full px-3.5 py-2 rounded-xl border border-stone-300 focus:border-terracotta focus:outline-none bg-white">
+                            <option value="Древнейший период">Древнейший период</option>
+                            <option value="Российская империя">Российская империя</option>
+                            <option value="Советский период">Советский период</option>
+                            <option value="Современный период" selected>Современный период</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-stone-700 mb-1">Тематическая группа *</label>
+                        <select id="newTheme" class="w-full px-3.5 py-2 rounded-xl border border-stone-300 focus:border-terracotta focus:outline-none bg-white">
+                            <option value="Археология">Археология</option>
+                            <option value="Военно-исторические">Военно-исторические</option>
+                            <option value="Архитектура и храмы">Архитектура и храмы</option>
+                            <option value="Выдающиеся личности">Выдающиеся личности</option>
+                            <option value="Трудовая слава">Трудовая слава</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-stone-700 mb-1">4. Дата создания / открытия *</label>
+                        <input type="text" id="newDate" required placeholder="Например: 1995 г." class="w-full px-3.5 py-2 rounded-xl border border-stone-300 focus:border-terracotta focus:outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-semibold text-stone-700 mb-1">5. Охранный статус</label>
+                    <input type="text" id="newStatus" value="Памятник истории местного значения" class="w-full px-3.5 py-2 rounded-xl border border-stone-300 focus:border-terracotta focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-semibold text-stone-700 mb-1">6. Историческая справка *</label>
+                    <textarea id="newHistory" required rows="2" placeholder="Краткое описание события или личности..." class="w-full px-3.5 py-2 rounded-xl border border-stone-300 focus:border-terracotta focus:outline-none"></textarea>
+                </div>
+                <div>
+                    <label class="block font-semibold text-stone-700 mb-1">7. Описание и текущее состояние *</label>
+                    <textarea id="newCondition" required rows="2" placeholder="Материал, особенности композиции, сохранность..." class="w-full px-3.5 py-2 rounded-xl border border-stone-300 focus:border-terracotta focus:outline-none"></textarea>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-xl border border-stone-300 text-stone-600">Отмена</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-terracotta text-white font-medium hover:bg-terracottaLight">Сохранить в каталог</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- УВЕДОМЛЕНИЕ (ВМЕСТО ALERT) -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 hidden bg-graphite text-white px-4 py-3 rounded-xl shadow-lg text-sm flex items-center gap-2.5 animate-fade-in">
+        <span class="text-bronzeLight">✔</span>
+        <span id="toastText">Карточка успешно добавлена в каталог</span>
+    </div>
+
+    <!-- ПОДВАЛ -->
+    <footer class="bg-parchmentDark border-t border-stone-200 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
+            <div>
+                <span class="font-semibold text-graphite">МОУ «Рыбницкая русская гимназия №1»</span> • Индивидуальный проект по истории (2026 г.)
+            </div>
+            <div>
+                Выполнила: Гребенюк Алина Сергеевна • Электронный виртуальный каталог наследия
+            </div>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT: БАЗА ДАННЫХ ПАМЯТНИКОВ И ЛОГИКА ИНТЕРФЕЙСА -->
+    <script>
+        // Стилизованные архитектурно-исторические SVG-иллюстрации по темам
+        const ILLUSTRATIONS = {
+            'Археология': `
+                <svg viewBox="0 0 160 110" class="w-36 h-24 text-bronze">
+                    <path d="M15 90 Q45 30 85 45 Q125 60 145 90 Z" fill="#E8DEC8" stroke="currentColor" stroke-width="2"/>
+                    <path d="M55 90 C55 62, 95 62, 95 90 Z" fill="#1E242B" opacity="0.8"/>
+                    <path d="M32 90 L38 58 L46 60 L44 90 Z" fill="#8B2635" opacity="0.85"/>
+                    <circle cx="40" cy="66" r="2" fill="#FAF8F5"/>
+                    <path d="M10 90 H150" stroke="#8B2635" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>`,
+            'Архитектура и храмы': `
+                <svg viewBox="0 0 160 110" class="w-36 h-24 text-terracotta">
+                    <rect x="45" y="48" width="70" height="44" fill="#EFE8D8" stroke="currentColor" stroke-width="2"/>
+                    <path d="M40 48 L80 26 L120 48 Z" fill="#B58938" stroke="currentColor" stroke-width="1.8"/>
+                    <path d="M72 26 C72 14, 88 14, 88 26 Z" fill="currentColor"/>
+                    <path d="M80 6 V16 M76 10 H84" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M72 92 V70 C72 64, 88 64, 88 70 V92 Z" fill="#8B2635" opacity="0.25" stroke="currentColor" stroke-width="1.5"/>
+                    <line x1="20" y1="92" x2="140" y2="92" stroke="#1E242B" stroke-width="2"/>
+                </svg>`,
+            'Военно-исторические': `
+                <svg viewBox="0 0 160 110" class="w-36 h-24 text-terracotta">
+                    <polygon points="62,90 70,18 76,18 78,90" fill="currentColor"/>
+                    <polygon points="82,90 84,18 90,18 98,90" fill="#B58938"/>
+                    <polygon points="80,68 74,80 86,80" fill="#D97706"/>
+                    <rect x="35" y="90" width="90" height="6" rx="2" fill="#1E242B"/>
+                    <path d="M45 84 L55 76 L62 84" fill="none" stroke="#B58938" stroke-width="2"/>
+                    <path d="M98 84 L105 76 L115 84" fill="none" stroke="#B58938" stroke-width="2"/>
+                </svg>`,
+            'Выдающиеся личности': `
+                <svg viewBox="0 0 160 110" class="w-36 h-24 text-graphite">
+                    <rect x="64" y="54" width="32" height="38" rx="2" fill="#E6DEC8" stroke="#8B2635" stroke-width="2"/>
+                    <circle cx="80" cy="30" r="11" fill="#B58938"/>
+                    <path d="M62 54 C62 42, 98 42, 98 54 Z" fill="#8B2635"/>
+                    <line x1="40" y1="92" x2="120" y2="92" stroke="#1E242B" stroke-width="2.5"/>
+                </svg>`,
+            'Трудовая слава': `
+                <svg viewBox="0 0 160 110" class="w-36 h-24 text-terracotta">
+                    <rect x="42" y="82" width="76" height="10" rx="2" fill="#E6DEC8" stroke="#1E242B" stroke-width="2"/>
+                    <rect x="52" y="52" width="46" height="20" rx="3" fill="currentColor"/>
+                    <rect x="55" y="38" width="22" height="16" rx="2" fill="#B58938"/>
+                    <circle cx="62" cy="72" r="11" fill="#1E242B" stroke="#FAF8F5" stroke-width="2"/>
+                    <circle cx="94" cy="75" r="8" fill="#1E242B" stroke="#FAF8F5" stroke-width="2"/>
+                    <line x1="90" y1="52" x2="90" y2="38" stroke="#1E242B" stroke-width="3"/>
+                </svg>`
+        };
+
+        // Фотографии памятников: ключ — id памятника, значение — путь к файлу в папке images/
+        // Чтобы добавить фото: положите файл в images/ и допишите строку сюда.
+        const PHOTOS = {
+            1: 'images/1.jpg',
+            2: 'images/2.jpg',
+            3: 'images/3.jpg',
+            4: 'images/4.jpg',
+            5: 'images/5.jpg',
+            6: 'images/6.jpg',
+            7: 'images/7.jpg',
+            8: 'images/8.jpg',
+            9: 'images/9.jpg',
+            10: 'images/10.jpg',
+            11: 'images/11.jpg',
+            12: 'images/12.jpg',
+            13: 'images/13.jpg',
+            14: 'images/14.jpg',
+            15: 'images/15.jpg',
+            16: 'images/16.jpg',
+            17: 'images/17.jpg',
+        };
+
+        function getPhoto(item) {
+            return item.image || PHOTOS[item.id] || null;
+        }
+
+        // Исходная база данных из 17 реальных памятников г. Рыбницы и Рыбницкого района
+        const INITIAL_MONUMENTS = [
+            {
+                id: 1,
+                title: "Стоянки «Вермитка I, III» и Выхватинецкий грот",
+                location: "с. Выхватинцы",
+                addressDetail: "с. Выхватинцы, балка Вермитка (левый берег р. Днестр)",
+                era: "Древнейший период",
+                theme: "Археология",
+                dateAuthor: "Эпоха палеолита (более 200 тыс. лет назад); исследованы археологами в XX веке",
+                status: "Памятник археологии республиканского значения",
+                history: "Уникальные многослойные стоянки первобытного человека эпохи раннего и среднего палеолита, а также позднетрипольский могильник. Находки подтверждают заселение территории Рыбницкого района в глубокой древности.",
+                condition: "Природно-археологический ландшафт; каменный грот и террасы балки сохранены, включены в научные своды и реестр культурного наследия."
+            },
+            {
+                id: 2,
+                title: "Городища гетов V–IV веков до н. э.",
+                location: "с. Выхватинцы",
+                addressDetail: "Окраины с. Выхватинцы и с. Строенцы, высокие мысы над р. Днестр",
+                era: "Древнейший период",
+                theme: "Археология",
+                dateAuthor: "V–IV вв. до н. э. (ранний железный век)",
+                status: "Памятник археологии республиканского значения",
+                history: "Укреплённые поселения фракийских племён гетов, защищённые земляными валами и рвами. Свидетельствуют об активных торговых и культурных контактах населения Поднестровья с античным миром.",
+                condition: "Сохранились остатки оборонительных земляных валов и культурный слой; находятся под государственной охраной."
+            },
+            {
+                id: 3,
+                title: "«Башня ветров» (Памятник П. Х. Витгенштейну)",
+                location: "с. Строенцы",
+                addressDetail: "с. Строенцы, скалистый уступ над долиной р. Днестр",
+                era: "Российская империя",
+                theme: "Архитектура и храмы",
+                dateAuthor: "1870-е гг.; возведена по заказу княгини Эмилии Трубецкой (дочери П. Х. Витгенштейна)",
+                status: "Памятник архитектуры и истории республиканского значения",
+                history: "Мемориальная беседка-ротонда возведена в память о фельдмаршале Петре Христиановиче Витгенштейне, герое Отечественной войны 1812 года, владевшем имением в селе Строенцы.",
+                condition: "Удовлетворительное; сложена из местного тёсаного известняка с четырьмя колоннами, проведена частичная реставрация кровли."
+            },
+            {
+                id: 4,
+                title: "Старинная водяная мельница конца XIX века",
+                location: "с. Строенцы",
+                addressDetail: "с. Строенцы, у ручья в центре села",
+                era: "Российская империя",
+                theme: "Архитектура и храмы",
+                dateAuthor: "Конец XIX века; построена по заказу семьи князей Витгенштейнов",
+                status: "Памятник промышленной архитектуры республиканского значения",
+                history: "Уникальный образец индустриального наследия XIX века. Мельница была оснащена передовыми для своего времени механизмами, доставленными из Швейцарии, и обслуживала весь северный округ.",
+                condition: "Каменное двухэтажное здание сохранило аутентичный облик и часть исторических механизмов; популярный туристический объект."
+            },
+            {
+                id: 5,
+                title: "Церковь Архангела Михаила",
+                location: "с. Строенцы",
+                addressDetail: "с. Строенцы, центральная часть села",
+                era: "Российская империя",
+                theme: "Архитектура и храмы",
+                dateAuthor: "1829 / 1860 гг.",
+                status: "Памятник архитектуры республиканского значения",
+                history: "Православный храм, ставший духовным центром села Строенцы в XIX веке. Построен на средства прихожан и владельцев имения в традициях русского классицизма.",
+                condition: "Хорошее; действующий православный храм, поддерживается в ухоженном состоянии."
+            },
+            {
+                id: 6,
+                title: "Церковь Успения Пресвятой Богородицы",
+                location: "с. Воронково",
+                addressDetail: "с. Воронково, Рыбницкий район",
+                era: "Российская империя",
+                theme: "Архитектура и храмы",
+                dateAuthor: "1800 г.",
+                status: "Памятник архитектуры республиканского значения",
+                history: "Один из старейших сохранившихся каменных храмов Рыбницкого района, возведённый на рубеже XVIII–XIX веков и отражающий развитие церковного зодчества Левобережья Днестра.",
+                condition: "Хорошее; исторический архитектурный облик сохранён, проводятся регулярные богослужения."
+            },
+            {
+                id: 7,
+                title: "Церковь святого апостола Иоанна Богослова",
+                location: "с. Попенки",
+                addressDetail: "с. Попенки, Рыбницкий район",
+                era: "Российская империя",
+                theme: "Архитектура и храмы",
+                dateAuthor: "1834 г.",
+                status: "Памятник архитектуры местного значения",
+                history: "Каменный православный храм первой половины XIX века, являющийся важной архитектурной доминантой села Попенки и памятником духовной культуры региона.",
+                condition: "Удовлетворительное / хорошее; действует, поддерживается силами общины."
+            },
+            {
+                id: 8,
+                title: "Римско-католический костёл Святого Иосифа",
+                location: "г. Рыбница",
+                addressDetail: "г. Рыбница, ул. Кирова",
+                era: "Российская империя",
+                theme: "Архитектура и храмы",
+                dateAuthor: "Оригинал 1815–1817 гг.; разрушен в 1930-е гг.; восстановлен в 2003 г.",
+                status: "Памятник истории и культуры местного значения",
+                history: "Исторический католический храм Рыбницы, свидетельствующий о многонациональном и поликультурном составе населения города в XIX – начале XX веков.",
+                condition: "Отличное; здание полностью воссоздано по историческим чертежам и является действующим храмом."
+            },
+            {
+                id: 9,
+                title: "Бюст композитора А. Г. Рубинштейна",
+                location: "с. Выхватинцы",
+                addressDetail: "с. Выхватинцы, территория Дома-музея А. Г. Рубинштейна",
+                era: "Российская империя",
+                theme: "Выдающиеся личности",
+                dateAuthor: "Открыт в 1972 г.; скульптор О. К. Комов",
+                status: "Памятник искусства и истории республиканского значения",
+                history: "Установлен на малой родине выдающегося русского композитора, пианиста, дирижёра и основателя первой в России Петербургской консерватории Антона Григорьевича Рубинштейна (1829–1894).",
+                condition: "Хорошее; бронзовый бюст на гранитном постаменте находится под постоянным присмотром сотрудников музея."
+            },
+            {
+                id: 10,
+                title: "Мемориал Воинской Славы",
+                location: "г. Рыбница",
+                addressDetail: "г. Рыбница, пересечение ул. Вальченко и ул. Кирова",
+                era: "Советский период",
+                theme: "Военно-исторические",
+                dateAuthor: "Открыт 9 мая 1975 г.; архитектор В. П. Меднек, скульпторы И. М. Богдеско, Л. И. Дубиновский",
+                status: "Памятник истории республиканского значения",
+                history: "Центральный мемориальный комплекс города, открытый к 30-летию Победы. Посвящён воинам-освободителям Красной Армии и жителям Рыбницкого района, павшим в боях Великой Отечественной войны (1941–1945 гг.).",
+                condition: "Хорошее; величественные 24-метровые пилоны, барельефы, Вечный огонь и прилегающий сквер содержатся в образцовом порядке."
+            },
+            {
+                id: 11,
+                title: "Сельский мемориал с 10-метровой аркой и колоколом",
+                location: "с. Гидирим",
+                addressDetail: "с. Гидирим, центральная площадь",
+                era: "Советский период",
+                theme: "Военно-исторические",
+                dateAuthor: "1970-е гг.",
+                status: "Памятник истории местного значения",
+                history: "Крупнейший в Рыбницком районе сельский мемориальный комплекс, увековечивающий память односельчан, не вернувшихся с фронтов Великой Отечественной войны.",
+                condition: "Хорошее; монументальная 10-метровая арка с колоколом и мемориальные плиты регулярно обновляются к Дню Победы."
+            },
+            {
+                id: 12,
+                title: "Памятник первым коммунарам",
+                location: "с. Ленино",
+                addressDetail: "с. Ленино, Рыбницкий район",
+                era: "Советский период",
+                theme: "Трудовая слава",
+                dateAuthor: "Советский период (1960-е гг.)",
+                status: "Памятник истории местного значения",
+                history: "Посвящён организаторам и участникам первых коллективных хозяйств в Рыбницком районе в 1920-е годы и становлению аграрного сектора региона.",
+                condition: "Удовлетворительное; памятный знак благоустроен силами сельской администрации."
+            },
+            {
+                id: 13,
+                title: "Памятник-трактор «ХТЗ»",
+                location: "г. Рыбница",
+                addressDetail: "г. Рыбница, при въезде / промышленная зона",
+                era: "Советский период",
+                theme: "Трудовая слава",
+                dateAuthor: "1970-е гг.",
+                status: "Памятник истории и техники местного значения",
+                history: "Подлинный колёсный трактор Харьковского тракторного завода 1930-х годов, установленный на постаменте в честь первых механизаторов Рыбницкого района и трудовых подвигов хлеборобов.",
+                condition: "Хорошее; реликвия технической истории сохранена на постаменте."
+            },
+            {
+                id: 14,
+                title: "Памятник организатору крестьянского восстания Ф. А. Антосяку",
+                location: "с. Мокра",
+                addressDetail: "с. Мокра, центр села",
+                era: "Советский период",
+                theme: "Выдающиеся личности",
+                dateAuthor: "Советский период",
+                status: "Памятник истории местного значения",
+                history: "Установлен в честь Фёдора Андреевича Антосяка — уроженца края, руководителя крестьянского движения начала XX века, боровшегося за права крестьян Поднестровья.",
+                condition: "Хорошее; памятник является важным объектом локальной истории села Мокра."
+            },
+            {
+                id: 15,
+                title: "Сквер и памятный знак имени генерал-майора К. Н. Цветкова",
+                location: "г. Рыбница",
+                addressDetail: "г. Рыбница, сквер им. К. Н. Цветкова",
+                era: "Современный период",
+                theme: "Военно-исторические",
+                dateAuthor: "Открыт в 2004 г. (к 60-летию освобождения города)",
+                status: "Памятник истории местного значения",
+                history: "Посвящён командиру 41-й гвардейской стрелковой дивизии генерал-майору Константину Николаевичу Цветкову, части которого в марте 1944 года освобождали город Рыбницу от немецко-румынских захватчиков.",
+                condition: "Отличное; благоустроенная парковая зона в центре города."
+            },
+            {
+                id: 16,
+                title: "Памятник жертвам Рыбницкого гетто",
+                location: "г. Рыбница",
+                addressDetail: "г. Рыбница, район бывшего гетто",
+                era: "Современный период",
+                theme: "Военно-исторические",
+                dateAuthor: "Конец XX – начало XXI вв.",
+                status: "Памятник истории местного значения",
+                history: "Мемориальный знак в память о тысячах мирных жителей — узников Рыбницкого гетто, погибших в годы оккупации в период Великой Отечественной войны (1941–1944 гг.).",
+                condition: "Хорошее; мемориал служит местом проведения ежегодных траурных митингов памяти."
+            },
+            {
+                id: 17,
+                title: "Михаило-Архангельский собор",
+                location: "г. Рыбница",
+                addressDetail: "г. Рыбница, ул. Кирова",
+                era: "Современный период",
+                theme: "Архитектура и храмы",
+                dateAuthor: "Строился 15 лет; освящён в 2006 году",
+                status: "Современный объект культурного и духовного наследия",
+                history: "Крупнейший православный собор Приднестровья, возведённый в честь небесного покровителя города Рыбницы — Архистратига Михаила. Символ духовного возрождения города в XXI веке.",
+                condition: "Отличное; величественный храмовый комплекс с благоустроенной территорией."
+            }
+        ];
+
+        // Данные экскурсионных маршрутов
+        const ROUTES_DATA = {
+            all: {
+                badge: "Обзорная карта района",
+                stats: "8 населённых пунктов",
+                title: "Все объекты культурного наследия Рыбницы и района",
+                desc: "Нажмите на любой населённый пункт на карте слева или выберите один из трёх тематических экскурсионных маршрутов, чтобы увидеть пошаговый план осмотра памятников.",
+                path: "",
+                stops: null, // все памятники
+                locations: ["г. Рыбница", "с. Строенцы", "с. Выхватинцы", "с. Воронково", "с. Попенки", "с. Гидирим", "с. Ленино", "с. Мокра"]
+            },
+            center: {
+                badge: "Маршрут № 1 • Пеший",
+                stats: "Длительность: ~1,5 часа • 4,2 км",
+                title: "«Исторический центр Рыбницы»",
+                desc: "Знакомство с архитектурными доминантами, поликультурным наследием и воинскими мемориалами города Рыбницы от XIX века до современности.",
+                path: "", // пеший маршрут внутри города — подсвечивается сам узел
+                focus: "г. Рыбница",
+                stops: [17, 8, 10, 15, 16, 13], // Собор → Костёл → Мемориал Славы → Сквер Цветкова → Гетто → ХТЗ
+                locations: ["г. Рыбница"]
+            },
+            victory: {
+                badge: "Маршрут № 2 • Военно-патриотический",
+                stats: "Длительность: ~2,5 часа • 28 км",
+                title: "«Память Великой Победы»",
+                desc: "Маршрут охватывает ключевые мемориальные комплексы города Рыбницы и крупнейший сельский мемориал района в селе Гидирим.",
+                path: "M246.3,280.5 Q229.3,303.6 222.5,331.5",
+                stops: [10, 15, 16, 11], // Мемориал Славы → Сквер Цветкова → Гетто → Гидирим
+                locations: ["г. Рыбница", "с. Гидирим"]
+            },
+            north: {
+                badge: "Маршрут № 3 • Краеведческий выездной",
+                stats: "Длительность: ~4 часа • 36 км вдоль Днестра",
+                title: "«Жемчужины северного Приднестровья: Строенцы — Выхватинцы»",
+                desc: "Путешествие вдоль живописного берега Днестра: от палеолитических гротов и родины композитора А. Г. Рубинштейна до романтического наследия князей Витгенштейнов в Строенцах.",
+                path: "M238.8,384.7 Q237.0,356.1 222.5,331.5 Q229.3,303.6 246.3,280.5 Q241.1,208.8 197.3,151.9",
+                stops: [1, 2, 9, 3, 4, 5], // Вермитка → Городища → Рубинштейн → Башня ветров → Мельница → Церковь
+                locations: ["с. Выхватинцы", "с. Гидирим", "г. Рыбница", "с. Строенцы"]
+            }
+        };
+
+        // Состояние приложения
+        let monuments = [];
+        let currentEra = 'all';
+        let currentTheme = 'all';
+        let currentRoute = 'all';
+
+        // Инициализация при загрузке
+        window.onload = function() {
+            const saved = localStorage.getItem('rybnitsa_catalog_v1');
+            if (saved) {
+                try {
+                    monuments = JSON.parse(saved);
+                } catch (e) {
+                    monuments = [...INITIAL_MONUMENTS];
+                }
+            } else {
+                monuments = [...INITIAL_MONUMENTS];
+            }
+            applyFilters();
+            selectRoute('all');
+        };
+
+        // Переключение вкладок
+        function switchTab(tabName) {
+            ['catalog', 'map', 'about'].forEach(t => {
+                document.getElementById('view-' + t).classList.add('hidden');
+                const btn = document.getElementById('tab-btn-' + t);
+                btn.classList.remove('bg-white', 'text-terracotta', 'shadow-sm');
+                btn.classList.add('text-stone-600');
+            });
+
+            document.getElementById('view-' + tabName).classList.remove('hidden');
+            const activeBtn = document.getElementById('tab-btn-' + tabName);
+            activeBtn.classList.add('bg-white', 'text-terracotta', 'shadow-sm');
+            activeBtn.classList.remove('text-stone-600');
+        }
+
+        // Установка фильтра по эпохе
+        function setEraFilter(era) {
+            currentEra = era;
+            document.querySelectorAll('.era-btn').forEach(btn => setChipActive(btn, btn.dataset.era === era));
+            updateEraRail(era);
+            setEraBackdrop(era);
+            applyFilters();
+        }
+
+        // Установка фильтра по теме
+        function setThemeFilter(theme) {
+            currentTheme = theme;
+            document.querySelectorAll('.theme-btn').forEach(btn => setChipActive(btn, btn.dataset.theme === theme));
+            applyFilters();
+        }
+
+        // Сброс фильтров
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            setEraFilter('all');
+            setThemeFilter('all');
+        }
+
+        // Применение фильтров и отрисовка карточек
+        function applyFilters() {
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+            const matchQuery = item => !query ||
+                item.title.toLowerCase().includes(query) ||
+                item.location.toLowerCase().includes(query) ||
+                item.history.toLowerCase().includes(query) ||
+                item.dateAuthor.toLowerCase().includes(query);
+            const matchEra = (item, era) => era === 'all' || item.era === era;
+            const matchTheme = (item, theme) => theme === 'all' || item.theme === theme;
+
+            const filtered = monuments.filter(item =>
+                matchEra(item, currentEra) && matchTheme(item, currentTheme) && matchQuery(item));
+
+            // Счётчики на кнопках: сколько объектов будет показано при выборе этой кнопки
+            document.querySelectorAll('.era-btn').forEach(btn => {
+                const n = monuments.filter(i => matchEra(i, btn.dataset.era) && matchTheme(i, currentTheme) && matchQuery(i)).length;
+                setChipCount(btn, n);
+            });
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                const n = monuments.filter(i => matchTheme(i, btn.dataset.theme) && matchEra(i, currentEra) && matchQuery(i)).length;
+                setChipCount(btn, n);
+            });
+
+            renderMonumentsGrid(filtered);
+        }
+
+        // Годы эпох (для карточек и ленты времени)
+        const ERA_ORDER = ['Древнейший период', 'Российская империя', 'Советский период', 'Современный период'];
+        const ERA_YEARS = {
+            'Древнейший период': 'до IV в. до н. э.',
+            'Российская империя': '1792–1917',
+            'Советский период': '1917–1990',
+            'Современный период': 'с 1991 г.'
+        };
+
+        // Смена фоновой гравюры под выбранную эпоху
+        function setEraBackdrop(era) {
+            const key = ERA_ORDER.includes(era) ? era : null; // «Все эпохи» — однотонный фон
+            document.getElementById('eraBackdrop').classList.toggle('has-era', !!key);
+            document.querySelectorAll('#eraBackdrop .era-scene').forEach(svg => {
+                svg.classList.toggle('is-on', svg.dataset.era === key);
+            });
+        }
+
+        function updateEraRail(era) {
+            const rail = document.getElementById('eraRail');
+            if (!rail) return;
+            const idx = ERA_ORDER.indexOf(era);
+            rail.dataset.active = idx < 0 ? 'all' : String(idx);
+            rail.querySelectorAll('.era-rail-ticks span').forEach(t => {
+                const n = Number(t.dataset.t);
+                t.classList.toggle('is-on', idx >= 0 && (n === idx || n === idx + 1));
+            });
+        }
+
+        // ===== Кнопки-капсулы =====
+        function setChipActive(btn, active) {
+            if (!btn) return;
+            const was = btn.classList.contains('is-active');
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            if (active && !was) {
+                btn.classList.remove('chip-pop');
+                void btn.offsetWidth; // перезапуск анимации
+                btn.classList.add('chip-pop');
+            }
+        }
+
+        function setChipCount(btn, n) {
+            const el = btn.querySelector('.chip-count');
+            if (!el) return;
+            if (el.textContent !== String(n)) {
+                el.textContent = n;
+                if (el.animate) el.animate([{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
+            }
+            btn.classList.toggle('is-empty', n === 0);
+        }
+
+        // Плавное затухание края строки фильтров, только если кнопки не помещаются
+        function updateChipRows() {
+            document.querySelectorAll('.chip-row').forEach(row => {
+                row.classList.toggle('at-end', row.scrollLeft + row.clientWidth >= row.scrollWidth - 2);
+            });
+        }
+        window.addEventListener('resize', updateChipRows);
+        document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('chip-row')) updateChipRows(); }, true);
+        window.addEventListener('load', updateChipRows);
+
+        // Волна от точки нажатия
+        document.addEventListener('pointerdown', function(e) {
+            const btn = e.target.closest('.chip');
+            if (!btn || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const r = btn.getBoundingClientRect();
+            const size = Math.max(r.width, r.height);
+            const wave = document.createElement('span');
+            wave.className = 'chip-ripple';
+            wave.style.width = wave.style.height = size + 'px';
+            wave.style.left = (e.clientX - r.left - size / 2) + 'px';
+            wave.style.top = (e.clientY - r.top - size / 2) + 'px';
+            btn.appendChild(wave);
+            wave.addEventListener('animationend', () => wave.remove());
+        });
+
+        // Отрисовка сетки карточек
+        function renderMonumentsGrid(list) {
+            const grid = document.getElementById('monumentsGrid');
+            const empty = document.getElementById('emptyState');
+            document.getElementById('catalogCount').textContent = list.length;
+
+            if (list.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            grid.innerHTML = list.map(item => `
+                <article onclick="openDetailModal(${item.id})" class="group bg-white rounded-2xl border border-stone-200/90 shadow-sm hover:shadow-md hover:border-terracotta/50 transition-all duration-200 flex flex-col overflow-hidden cursor-pointer">
+                    <!-- Иллюстрация и верхние бейджи -->
+                    <div class="relative h-48 bg-gradient-to-br from-parchment to-parchmentDark border-b border-stone-100 flex items-center justify-center ${getPhoto(item) ? '' : 'p-4'} overflow-hidden">
+                        ${getPhoto(item)
+                            ? `<img src="${getPhoto(item)}" alt="${item.title.replace(/"/g, '&quot;')}" loading="lazy" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">`
+                            : `<div class="transform group-hover:scale-105 transition-transform duration-300">${ILLUSTRATIONS[item.theme] || ILLUSTRATIONS['Архитектура и храмы']}</div>`}
+                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-white/95 text-graphite text-[11px] font-semibold shadow-xs border border-stone-200/70">
+                            📍 ${item.location}
+                        </span>
+                        <span class="absolute bottom-2.5 right-3 px-2 py-0.5 rounded-md bg-white/95 text-terracotta text-[11px] font-semibold shadow-sm border border-stone-200/70">
+                            ${item.theme}
+                        </span>
+                    </div>
+
+                    <!-- Контент карточки -->
+                    <div class="p-5 flex-grow flex flex-col justify-between space-y-4">
+                        <div class="space-y-2">
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-bronze">
+                                ${item.era}${ERA_YEARS[item.era] ? ` <span class="normal-case tracking-normal font-serif-title italic text-stone-400 text-xs">· ${ERA_YEARS[item.era]}</span>` : ''}
+                            </div>
+                            <h3 class="text-lg font-bold text-graphite group-hover:text-terracotta transition leading-snug line-clamp-2">
+                                ${item.title}
+                            </h3>
+                            <p class="text-xs text-stone-600 leading-relaxed line-clamp-3">
+                                ${item.history}
+                            </p>
+                        </div>
+
+                        <div class="pt-3 border-t border-stone-100 flex items-center justify-between text-xs">
+                            <span class="text-stone-400 truncate max-w-[65%]">${item.status.replace('Памятник ', '')}</span>
+                            <span class="font-semibold text-terracotta group-hover:translate-x-0.5 transition-transform">
+                                Паспорт →
+                            </span>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        // Открытие модального окна с 8 блоками информации
+        function openDetailModal(id) {
+            const item = monuments.find(m => m.id === id);
+            if (!item) return;
+
+            document.getElementById('modalEraBadge').textContent = item.era;
+            document.getElementById('modalThemeBadge').textContent = item.theme;
+            const modalIll = document.getElementById('modalIllustration');
+            const photo = getPhoto(item);
+            if (photo) {
+                modalIll.classList.remove('p-4');
+                modalIll.classList.add('overflow-hidden', 'p-0');
+                modalIll.innerHTML = `<a href="${photo}" target="_blank" rel="noopener" class="block w-full h-full"><img src="${photo}" alt="" class="w-full h-full object-cover"></a>`;
+            } else {
+                modalIll.classList.add('p-4');
+                modalIll.classList.remove('p-0');
+                modalIll.innerHTML = ILLUSTRATIONS[item.theme] || ILLUSTRATIONS['Архитектура и храмы'];
+            }
+            document.getElementById('modalTitle').textContent = item.title;
+            document.getElementById('modalLocation').textContent = item.addressDetail || item.location;
+            document.getElementById('modalClass').textContent = `${item.era}${ERA_YEARS[item.era] ? ' (' + ERA_YEARS[item.era] + ')' : ''} • ${item.theme}`;
+            document.getElementById('modalDateAuthor').textContent = item.dateAuthor;
+            document.getElementById('modalStatus').textContent = item.status;
+            document.getElementById('modalHistory').textContent = item.history;
+            document.getElementById('modalCondition').textContent = item.condition;
+
+            document.getElementById('modalShowOnMapBtn').onclick = function() {
+                closeDetailModal();
+                switchTab('map');
+                filterByLocation(item.location, item.id);
+                document.getElementById('view-map').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            };
+
+            document.getElementById('detailModal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.add('hidden');
+        }
+
+        // Логика интерактивной карты маршрутов
+        function selectRoute(routeKey) {
+            currentRoute = routeKey;
+            const data = ROUTES_DATA[routeKey];
+            if (mapViewBox.join() !== MAP_FULL.join()) showWholeDistrict(true);
+            document.getElementById('mapCallout').classList.add('hidden');
+
+            // Обновление кнопок маршрутов
+            clearRouteButtons();
+            setChipActive(document.getElementById('route-btn-' + routeKey), true);
+
+            // Обновление описания маршрута
+            document.getElementById('routeBadge').textContent = data.badge;
+            document.getElementById('routeStats').textContent = data.stats;
+            document.getElementById('routeTitle').textContent = data.title;
+            document.getElementById('routeDesc').textContent = data.desc;
+
+            // Отрисовка линии маршрута на SVG-карте
+            const pathEl = document.getElementById('activeRoutePath');
+            if (data.path) {
+                pathEl.setAttribute('d', data.path);
+                pathEl.classList.remove('hidden');
+            } else {
+                pathEl.classList.add('hidden');
+            }
+
+            // Список остановок: строго по заданному порядку маршрута
+            let stops;
+            if (data.stops) {
+                stops = data.stops.map(id => monuments.find(m => m.id === id)).filter(Boolean);
+            } else {
+                stops = [...monuments];
+                document.getElementById('routeStats').textContent = `${data.stats} • ${stops.length} объектов`;
+            }
+            highlightMapNodes(routeKey === 'all' ? null : data.locations, data.focus || null);
+            renderRouteStops(stops);
+        }
+
+        // Координаты населённых пунктов на SVG-схеме (для приближения)
+        const MAP_NODES = {
+            "с. Строенцы": [197.3, 151.9],
+            "г. Рыбница": [246.3, 280.5],
+            "с. Гидирим": [222.5, 331.5],
+            "с. Выхватинцы": [238.8, 384.7],
+            "с. Попенки": [243.6, 452.2],
+            "с. Воронково": [326.4, 348.3],
+            "с. Ленино": [375.4, 385.0],
+            "с. Мокра": [348.1, 424.5]
+        };
+        const MAP_FULL = [0, 0, 620, 640];
+        let mapViewBox = [...MAP_FULL];
+        let mapAnim = null;
+        let mapTargetBox = [...MAP_FULL];
+
+        // Плавная анимация viewBox SVG-карты
+        function animateMapTo(target) {
+            const svg = document.getElementById('districtMapSvg');
+            const from = [...mapViewBox];
+            const start = performance.now();
+            const duration = 550;
+            if (mapAnim) cancelAnimationFrame(mapAnim);
+            const step = (now) => {
+                const t = Math.min(1, (now - start) / duration);
+                const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+                mapViewBox = from.map((v, i) => v + (target[i] - v) * e);
+                svg.setAttribute('viewBox', mapViewBox.join(' '));
+                if (t < 1) mapAnim = requestAnimationFrame(step);
+            };
+            mapAnim = requestAnimationFrame(step);
+        }
+
+        // Приблизить карту к населённому пункту
+        function zoomMapTo(locationName) {
+            const pt = MAP_NODES[locationName];
+            if (!pt) return showWholeDistrict(true);
+            const w = 310, h = 320; // ~2x приближение, пропорции карты 620x640
+            // подписи бывают и слева, и справа от точки — центрируем
+            let x = pt[0] - w * 0.5, y = pt[1] - h * 0.5;
+            x = Math.max(0, Math.min(620 - w, x));
+            y = Math.max(0, Math.min(640 - h, y));
+            document.getElementById('mapLegend').classList.add('hidden');
+            document.getElementById('mapZoomOutBtn').classList.remove('hidden');
+            mapTargetBox = [x, y, w, h];
+            animateMapTo(mapTargetBox);
+        }
+
+        // Вернуть общий вид района
+        function showWholeDistrict(keepSelection) {
+            document.getElementById('mapLegend').classList.remove('hidden');
+            document.getElementById('mapZoomOutBtn').classList.add('hidden');
+            document.getElementById('mapCallout').classList.add('hidden');
+            mapTargetBox = [...MAP_FULL];
+            animateMapTo(MAP_FULL);
+            if (keepSelection !== true && currentRoute === null) selectRoute('all');
+        }
+
+        // Выноска с названием конкретного памятника над точкой
+        // Текст переносится максимум на 2 строки и не выходит за видимую (приближенную) область карты
+        function showMapCallout(locationName, text) {
+            const g = document.getElementById('mapCallout');
+            const pt = MAP_NODES[locationName];
+            if (!pt || !text) { g.classList.add('hidden'); return; }
+            const t = document.getElementById('mapCalloutText');
+            const box = document.getElementById('mapCalloutBox');
+            const [vx, vy, vw] = mapTargetBox;
+            const pad = 6, lineH = 11, margin = 6;
+            const maxTextW = vw - margin * 2 - pad * 2;
+            g.classList.remove('hidden');
+
+            const measure = str => { t.textContent = str; return t.getComputedTextLength(); };
+            // раскладка слов по строкам
+            const words = ('📍 ' + text).split(' ');
+            const lines = [''];
+            for (const word of words) {
+                const cur = lines[lines.length - 1];
+                const next = cur ? cur + ' ' + word : word;
+                if (measure(next) <= maxTextW || !cur) lines[lines.length - 1] = next;
+                else lines.push(word);
+            }
+            if (lines.length > 2) {
+                lines.length = 2;
+                lines[1] += '…';
+            }
+            // обрезаем строку, если одно слово само по себе слишком длинное
+            for (let i = 0; i < lines.length; i++) {
+                while (measure(lines[i]) > maxTextW && lines[i].length > 2) {
+                    lines[i] = lines[i].replace(/.…?$/, '').trimEnd() + '…';
+                }
+            }
+            const textW = Math.max(...lines.map(measure));
+            const boxW = textW + pad * 2;
+            const boxH = lines.length * lineH + 8;
+
+            // над точкой, в пределах видимой области
+            const bx = Math.max(vx + margin, Math.min(vx + vw - margin - boxW, pt[0] - 14));
+            const by = Math.max(vy + margin, pt[1] - 16 - boxH);
+            t.textContent = '';
+            lines.forEach((line, i) => {
+                const span = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+                span.setAttribute('x', bx + pad);
+                span.setAttribute('y', by + 4 + lineH * (i + 1) - 2.5);
+                span.textContent = line;
+                t.appendChild(span);
+            });
+            box.setAttribute('x', bx);
+            box.setAttribute('y', by);
+            box.setAttribute('width', boxW);
+            box.setAttribute('height', boxH);
+        }
+
+        // Подсветка узлов карты: locations — активные пункты (null = все), selected — выбранный пункт
+        function highlightMapNodes(locations, selected) {
+            document.querySelectorAll('#districtMapSvg .map-node').forEach(node => {
+                const loc = node.dataset.loc;
+                node.classList.toggle('is-dim', !!locations && !locations.includes(loc));
+                node.classList.toggle('is-selected', loc === selected);
+            });
+        }
+
+        function clearRouteButtons() {
+            document.querySelectorAll('.route-btn').forEach(btn => setChipActive(btn, false));
+        }
+
+        // Клик по конкретному населённому пункту на SVG-карте
+        function filterByLocation(locationName, monumentId) {
+            currentRoute = null;
+            zoomMapTo(locationName);
+            const focusItem = monumentId ? monuments.find(m => m.id === monumentId) : null;
+            showMapCallout(locationName, focusItem ? focusItem.title : '');
+            clearRouteButtons();
+            highlightMapNodes(null, locationName);
+            document.getElementById('routeBadge').textContent = "Выбранный населённый пункт";
+            document.getElementById('routeTitle').textContent = locationName;
+            const stops = monuments.filter(m => m.location === locationName);
+            document.getElementById('routeStats').textContent = `Найдено объектов: ${stops.length}`;
+            document.getElementById('routeDesc').textContent = `Перечень памятников истории и культуры, расположенных в населённом пункте «${locationName}». Нажмите на объект для открытия полной карточки.`;
+            document.getElementById('activeRoutePath').classList.add('hidden');
+            renderRouteStops(stops, monumentId);
+        }
+
+        function renderRouteStops(stops, focusId) {
+            const container = document.getElementById('routeStopsList');
+            container.scrollTop = 0;
+            if (stops.length === 0) {
+                container.innerHTML = '<div class="p-4 rounded-xl bg-parchment border border-dashed border-stone-300 text-sm text-stone-500">В этом пункте пока нет объектов в каталоге.</div>';
+                return;
+            }
+            container.innerHTML = stops.map((stop, index) => `
+                <div onclick="openDetailModal(${stop.id})" class="p-3 rounded-xl ${stop.id === focusId ? 'bg-terracotta/10 border-terracotta/60 ring-1 ring-terracotta/40' : 'bg-parchment border-stone-200/80'} hover:bg-parchmentDark border cursor-pointer transition flex items-start gap-3">
+                    <div class="w-6 h-6 rounded-full bg-terracotta text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                        ${index + 1}
+                    </div>
+                    <div class="min-w-0 flex-grow">
+                        <div class="text-xs font-semibold text-bronze">${stop.location} • ${stop.theme}</div>
+                        <div class="text-sm font-bold text-graphite leading-snug">${stop.title}</div>
+                    </div>
+                    <span class="text-terracotta text-xs font-semibold self-center">Открыть</span>
+                </div>
+            `).join('');
+        }
+
+        // Модальное окно добавления новой карточки
+        function openAddModal() {
+            document.getElementById('addModal').classList.remove('hidden');
+        }
+
+        function closeAddModal() {
+            document.getElementById('addModal').classList.add('hidden');
+        }
+
+        function handleAddMonument(event) {
+            event.preventDefault();
+            const newCard = {
+                id: Date.now(),
+                title: document.getElementById('newTitle').value.trim(),
+                location: document.getElementById('newLocation').value,
+                addressDetail: document.getElementById('newLocation').value,
+                era: document.getElementById('newEra').value,
+                theme: document.getElementById('newTheme').value,
+                dateAuthor: document.getElementById('newDate').value.trim(),
+                status: document.getElementById('newStatus').value.trim(),
+                history: document.getElementById('newHistory').value.trim(),
+                condition: document.getElementById('newCondition').value.trim()
+            };
+
+            monuments.unshift(newCard);
+            localStorage.setItem('rybnitsa_catalog_v1', JSON.stringify(monuments));
+            
+            document.getElementById('addMonumentForm').reset();
+            closeAddModal();
+            switchTab('catalog');
+            applyFilters();
+            showToast('Новая карточка памятника добавлена в каталог');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastNotification');
+            document.getElementById('toastText').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3500);
+        }
+
+        // Закрытие модальных окон по клавише Escape
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeDetailModal();
+                closeAddModal();
+            }
+        });
+    </script>
+</body>
+</html>
